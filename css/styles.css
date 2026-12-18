@@ -731,7 +731,7 @@ body {
   font-weight: 600;
 }
 
-/* Celtic knot labyrinth */
+/* Celtic knot path (true graph maze) */
 .knot-stage {
   position: relative;
   width: 100%;
@@ -764,6 +764,17 @@ body {
   stroke-dasharray: 2 2;
 }
 
+.knot-edge {
+  stroke: rgba(232, 197, 106, 0.45);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.knot-edge.used {
+  stroke: var(--gold);
+  stroke-width: 2.4;
+}
+
 .knot-progress {
   fill: none;
   stroke: var(--gold);
@@ -774,19 +785,21 @@ body {
 
 .knot-node {
   position: absolute;
-  width: 2.4rem;
-  height: 2.4rem;
-  margin-left: -1.2rem;
-  margin-top: -1.2rem;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  padding: 0 0.35rem;
+  margin-left: -1.3rem;
+  margin-top: -1.3rem;
   border-radius: 50%;
   border: 2px solid rgba(232, 197, 106, 0.55);
   background: rgba(26, 21, 16, 0.9);
   color: var(--gold);
   font-family: var(--font-rune);
-  font-size: 0.95rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
   cursor: pointer;
   z-index: 2;
-  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .knot-node:hover,
@@ -802,6 +815,24 @@ body {
   color: var(--cream-ink);
   box-shadow: 0 0 12px rgba(232, 197, 106, 0.5);
 }
+
+.knot-node.current {
+  box-shadow: 0 0 16px rgba(232, 197, 106, 0.75);
+}
+
+.knot-node.start-mark {
+  border-color: var(--fern);
+}
+
+.knot-node.goal-mark {
+  border-color: var(--gold);
+  box-shadow: 0 0 8px rgba(232, 197, 106, 0.35);
+}
+
+.knot-node.reachable:not(.lit) {
+  border-color: rgba(168, 213, 162, 0.85);
+}
+
 
 /* Ritual on-art: manuscript tokens + precise illumination hotspots */
 .ritual-board--on-art {
@@ -1114,6 +1145,139 @@ body {
   border-top: 1px solid rgba(232, 197, 106, 0.25);
 }
 
+/* Constraint logic / lore deduction */
+.constraint-rules,
+.lore-facts {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(168, 213, 162, 0.28);
+  background: rgba(13, 42, 31, 0.35);
+}
+
+.constraint-rule-list,
+.lore-fact-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.15rem;
+  color: var(--cream-ink);
+}
+
+.constraint-rule-list li,
+.lore-fact-list li {
+  margin-bottom: 0.45rem;
+  line-height: 1.4;
+}
+
+.constraint-rule-list li.rule-pass {
+  color: var(--fern);
+}
+
+.constraint-rule-list li.rule-fail {
+  color: #c97a7a;
+}
+
+.ritual-art-board {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto 0.75rem;
+  overflow: hidden;
+  border: 1px solid rgba(232, 197, 106, 0.4);
+  background: #0a100e;
+}
+
+.ritual-altar-on-art {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ritual-altar-on-art .ritual-slot {
+  pointer-events: auto;
+}
+
+.ritual-slot-abs {
+  position: absolute;
+  flex: none;
+  min-height: 0;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* Ritual drag-drop */
+.ritual-tray,
+.ritual-altar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.ritual-piece {
+  font-family: var(--font-rune);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  padding: 0.65rem 0.9rem;
+  background: rgba(13, 42, 31, 0.7);
+  border: 1px solid rgba(232, 197, 106, 0.45);
+  color: var(--gold);
+  cursor: grab;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.ritual-piece:hover,
+.ritual-piece:focus-visible,
+.ritual-piece.selected {
+  background: rgba(201, 137, 58, 0.3);
+  outline: none;
+}
+
+.ritual-piece.dragging {
+  opacity: 0.55;
+}
+
+.ritual-slot {
+  flex: 1 1 140px;
+  min-height: 5.5rem;
+  padding: 0.65rem;
+  border: 1px dashed rgba(168, 213, 162, 0.4);
+  background: rgba(10, 14, 12, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ritual-slot.drag-over {
+  border-color: var(--gold);
+  background: rgba(31, 92, 69, 0.35);
+}
+
+.ritual-slot.filled {
+  border-style: solid;
+  border-color: var(--fern);
+  background: rgba(61, 139, 110, 0.25);
+}
+
+.ritual-slot-label {
+  font-size: 0.8rem;
+  color: var(--mist);
+  text-align: center;
+}
+
+.ritual-placed {
+  font-family: var(--font-rune);
+  color: var(--gold);
+  font-size: 0.95rem;
+}
+
+.seal-target {
+  max-width: 220px;
+}
+
+
 .choice-btn.chosen-right {
   border-color: var(--fern);
   background: rgba(61, 139, 110, 0.3);
@@ -1407,10 +1571,10 @@ body {
   }
 
   .knot-node {
-    width: 2rem;
-    height: 2rem;
-    margin-left: -1rem;
-    margin-top: -1rem;
-    font-size: 0.8rem;
+    min-width: 2.15rem;
+    height: 2.15rem;
+    margin-left: -1.05rem;
+    margin-top: -1.05rem;
+    font-size: 0.62rem;
   }
 }

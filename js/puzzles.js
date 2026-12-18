@@ -1,6 +1,7 @@
 /**
- * Real interactive puzzle boards for Cait Sith story scenes.
- * Types: hiddenCat | oghamCipher | knotLabyrinth | ritualAssembly | stoneMemory | riddleGate
+ * Interactive puzzle boards for Cait Sith story scenes.
+ * Types: hiddenCat | oghamCipher | constraintLogic | knotPath | loreDeduction | ritualAssembly
+ * Removed as real challenges: knotLabyrinth (numbered beads), stoneMemory (watch-repeat), bare MC riddle.
  */
 (function () {
   const OGHAM_LETTERS = [
@@ -104,11 +105,7 @@
     return dx * dx + dy * dy <= spot.r * spot.r;
   }
 
-  /**
-   * Hidden Cat-sìth on an illuminated WebP search board.
-   * Hit area is a tiny circle on the white breast-spot only (not a doorway-sized box).
-   * Visual marker is a fixed-size pinpoint, separate from hit testing.
-   */
+
   function renderHiddenCat(container, config, onSolve) {
     const board = boardShell(
       config,
@@ -199,7 +196,7 @@
       const heightHint = cy < 40 ? "higher up" : cy > 70 ? "lower down" : "at mid-height";
       toast(
         config.hintMessage ||
-          `A Sidhe whisper: look ${region}, ${heightHint} — for peat-black fur and the white spot.`
+          `A Sidhe whisper: look ${region}, ${heightHint} - for peat-black fur and the white spot.`
       );
       hintBtn.disabled = true;
       hintBtn.textContent = "Whisper spent";
@@ -219,14 +216,11 @@
     container.appendChild(board);
   }
 
-  /**
-   * Ogham cipher: decode a keyword from tree-letter strokes by assembling Latin letters.
-   */
   function renderOghamCipher(container, config, onSolve) {
     const board = boardShell(
       config,
       "Ogham of the Mound",
-      "Read the tree-letters left to right. Use the grove key, then assemble the keyword."
+      "Read the strokes left to right. Match each glyph to its Latin letter in the grove key, then assemble the keyword."
     );
 
     const answer = String(config.answer || "CAIT").toUpperCase();
@@ -235,20 +229,20 @@
     const cipher = cipherIds.map((id) => byId[id]).filter(Boolean);
 
     const cipherRow = el("div", "ogham-cipher-row");
-    cipher.forEach((o) => {
+    cipher.forEach((o, idx) => {
       const cell = el("div", "ogham-cipher-glyph");
-      cell.innerHTML = `<span class="ogham-big">${o.glyph}</span><span class="ogham-caption">${o.tree}</span>`;
+      cell.innerHTML = `<span class="ogham-big">${o.glyph}</span><span class="ogham-caption">stroke ${idx + 1}</span>`;
+      cell.title = "Unknown until read against the grove key";
       cipherRow.appendChild(cell);
     });
     board.appendChild(cipherRow);
 
-    const keyTitle = el("p", "rune-prompt", "Grove key (tree to letter)");
-    board.appendChild(keyTitle);
+    board.appendChild(el("p", "rune-prompt", "Grove key (tree-letter to Latin)"));
     const keyGrid = el("div", "ogham-key-grid");
     const keyPool = config.keyIds
       ? config.keyIds.map((id) => byId[id]).filter(Boolean)
       : OGHAM_LETTERS.slice();
-    keyPool.forEach((o) => {
+    shuffle(keyPool).forEach((o) => {
       const chip = el("div", "ogham-key-chip");
       chip.innerHTML = `<strong>${o.glyph}</strong> ${o.tree} = <em>${o.letter}</em>`;
       chip.title = o.gloss;
@@ -264,7 +258,7 @@
     function redraw() {
       track.innerHTML = "";
       if (!assembled.length) {
-        track.appendChild(el("span", "puzzle-hint", "empty path"));
+        track.appendChild(el("span", "puzzle-hint", "no letters yet"));
         return;
       }
       assembled.forEach((L) => track.appendChild(el("span", "sequence-chip", L)));
@@ -275,7 +269,6 @@
     const letters = shuffle(
       (config.letterPalette || ["B", "L", "D", "U", "I", "R", "C", "H", "T", "S", "N", "G"]).slice()
     );
-    // Ensure answer letters exist
     answer.split("").forEach((ch) => {
       if (!letters.includes(ch)) letters.push(ch);
     });
@@ -291,7 +284,7 @@
         redraw();
         if (assembled.length === answer.length) {
           if (assembled.join("") === answer) {
-            toast("The mound answers. The keyword is rooted.");
+            toast(config.successMessage || "The mound answers. The keyword is rooted.");
             onSolve({ puzzle: "oghamCipher", word: answer });
           } else {
             toast("The strokes reject that reading. Clear the path and try again.");
@@ -315,27 +308,268 @@
     });
     actions.appendChild(clear);
     board.appendChild(actions);
+    board.appendChild(
+      el(
+        "p",
+        "puzzle-status",
+        config.status || "Use the key honestly. A wrong keyword frays the reading."
+      )
+    );
     container.appendChild(board);
   }
 
-  /**
-   * Celtic knot path labyrinth: visit waypoints in order without wrong crossings.
-   */
-  function renderKnotLabyrinth(container, config, onSolve) {
+  function renderConstraintLogic(container, config, onSolve) {
     const board = boardShell(
       config,
-      "Knot of Sovereignty",
-      "Trace the living strand. Touch each bead in order. A wrong crossing frays the knot."
+      "Ward of Rules",
+      "Place each token so every law of the mound holds. Sequence alone will not save you."
     );
 
-    const nodes = config.nodes || [
-      { id: 0, x: 12, y: 72, label: "1" },
-      { id: 1, x: 28, y: 28, label: "2" },
-      { id: 2, x: 48, y: 68, label: "3" },
-      { id: 3, x: 62, y: 22, label: "4" },
-      { id: 4, x: 82, y: 58, label: "5" },
-    ];
-    const order = config.order || nodes.map((n) => n.id);
+    const slots = (config.slots || []).slice();
+    const pieces = shuffle((config.pieces || []).slice());
+    const rules = (config.rules || []).slice();
+
+    if (!slots.length || !pieces.length || !rules.length) {
+      board.appendChild(el("p", "puzzle-hint", "The ward is unfinished in the tale."));
+      container.appendChild(board);
+      return;
+    }
+
+    const rulesBox = el("div", "constraint-rules");
+    rulesBox.appendChild(el("p", "rune-prompt", config.rulesLabel || "Laws that must all hold"));
+    const rulesList = el("ul", "constraint-rule-list");
+    rules.forEach((r) => {
+      const li = document.createElement("li");
+      li.textContent = r.text;
+      li.dataset.rule = r.id;
+      rulesList.appendChild(li);
+    });
+    rulesBox.appendChild(rulesList);
+    board.appendChild(rulesBox);
+
+    const placed = {};
+    let selectedId = null;
+    const tray = el("div", "ritual-tray constraint-tray");
+    const altar = el("div", "ritual-altar constraint-altar");
+    const status = el("p", "puzzle-status", config.status || "Place every token, then Test the Ward.");
+
+    function slotLabel(slotId) {
+      const s = slots.find((x) => x.id === slotId);
+      return s ? s.label : slotId;
+    }
+
+    function pieceLabel(pieceId) {
+      const p = pieces.find((x) => x.id === pieceId) ||
+        (config.pieces || []).find((x) => x.id === pieceId);
+      return p ? p.label : pieceId;
+    }
+
+    function evalRules() {
+      const results = [];
+      rules.forEach((rule) => {
+        let ok = false;
+        if (rule.kind === "at") {
+          ok = placed[rule.slot] === rule.piece;
+        } else if (rule.kind === "notAt") {
+          ok = placed[rule.slot] !== rule.piece;
+        } else if (rule.kind === "adjacent") {
+          const order = rule.order || slots.map((s) => s.id);
+          const a = order.indexOf(
+            Object.keys(placed).find((sid) => placed[sid] === rule.pieceA) || ""
+          );
+          const b = order.indexOf(
+            Object.keys(placed).find((sid) => placed[sid] === rule.pieceB) || ""
+          );
+          ok = a >= 0 && b >= 0 && Math.abs(a - b) === 1;
+        } else if (rule.kind === "before") {
+          const order = rule.order || slots.map((s) => s.id);
+          const a = order.indexOf(
+            Object.keys(placed).find((sid) => placed[sid] === rule.pieceA) || ""
+          );
+          const b = order.indexOf(
+            Object.keys(placed).find((sid) => placed[sid] === rule.pieceB) || ""
+          );
+          ok = a >= 0 && b >= 0 && a < b;
+        } else if (rule.kind === "faces") {
+          ok = placed[rule.slot] === rule.piece;
+        } else if (typeof rule.check === "function") {
+          ok = !!rule.check(placed, slots);
+        }
+        results.push({ id: rule.id, ok, fail: rule.fail });
+      });
+      return results;
+    }
+
+    function allPlaced() {
+      return slots.every((s) => placed[s.id]);
+    }
+
+    function clearSlot(slotId) {
+      const pieceId = placed[slotId];
+      if (!pieceId) return;
+      delete placed[slotId];
+      const slotEl = altar.querySelector(`[data-slot="${slotId}"]`);
+      if (slotEl) {
+        slotEl.classList.remove("filled");
+        const kept = slotEl.querySelector(".ritual-slot-label");
+        slotEl.innerHTML = "";
+        if (kept) slotEl.appendChild(kept);
+        else slotEl.appendChild(el("span", "ritual-slot-label", slotLabel(slotId)));
+      }
+      // Return piece to tray if missing
+      if (!tray.querySelector(`[data-piece="${pieceId}"]`)) {
+        const meta = (config.pieces || []).find((p) => p.id === pieceId);
+        if (meta) addPieceButton(meta);
+      }
+    }
+
+    function tryPlace(pieceId, slot) {
+      if (!pieceId) return;
+      if (placed[slot.id]) clearSlot(slot.id);
+      // Remove piece from any other slot
+      Object.keys(placed).forEach((sid) => {
+        if (placed[sid] === pieceId) clearSlot(sid);
+      });
+      placed[slot.id] = pieceId;
+      const slotEl = altar.querySelector(`[data-slot="${slot.id}"]`);
+      if (slotEl) {
+        slotEl.classList.add("filled");
+        const existing = slotEl.querySelector(".ritual-placed");
+        if (existing) existing.remove();
+        slotEl.appendChild(el("div", "ritual-placed", pieceLabel(pieceId)));
+      }
+      const pieceBtn = tray.querySelector(`[data-piece="${pieceId}"]`);
+      if (pieceBtn) pieceBtn.remove();
+      selectedId = null;
+      tray.querySelectorAll(".ritual-piece").forEach((p) => p.classList.remove("selected"));
+      status.textContent = allPlaced()
+        ? "All tokens set. Test the Ward against every law."
+        : "Keep placing until each seat holds a token.";
+    }
+
+    function addPieceButton(p) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ritual-piece";
+      b.draggable = true;
+      b.dataset.piece = p.id;
+      b.textContent = p.label;
+      b.title = p.hint || "";
+      b.addEventListener("dragstart", (e) => {
+        selectedId = p.id;
+        e.dataTransfer.setData("text/piece", p.id);
+        e.dataTransfer.effectAllowed = "move";
+        b.classList.add("dragging");
+      });
+      b.addEventListener("dragend", () => b.classList.remove("dragging"));
+      b.addEventListener("click", () => {
+        tray.querySelectorAll(".ritual-piece").forEach((x) => x.classList.remove("selected"));
+        b.classList.add("selected");
+        selectedId = p.id;
+      });
+      tray.appendChild(b);
+    }
+
+    slots.forEach((slot) => {
+      const s = el("div", "ritual-slot");
+      s.dataset.slot = slot.id;
+      s.innerHTML = `<span class="ritual-slot-label">${slot.label}</span>`;
+      s.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        s.classList.add("drag-over");
+      });
+      s.addEventListener("dragleave", () => s.classList.remove("drag-over"));
+      s.addEventListener("drop", (e) => {
+        e.preventDefault();
+        s.classList.remove("drag-over");
+        const id = e.dataTransfer.getData("text/piece") || selectedId;
+        tryPlace(id, slot);
+      });
+      s.addEventListener("click", () => {
+        if (selectedId) tryPlace(selectedId, slot);
+        else if (placed[slot.id]) clearSlot(slot.id);
+      });
+      altar.appendChild(s);
+    });
+
+    pieces.forEach(addPieceButton);
+
+    const actions = el("div", "puzzle-actions");
+    const testBtn = document.createElement("button");
+    testBtn.type = "button";
+    testBtn.className = "choice-btn";
+    testBtn.textContent = config.testLabel || "Test the Ward";
+    testBtn.addEventListener("click", () => {
+      if (!allPlaced()) {
+        toast("Empty seats remain. The Sidhe will not judge an unfinished ward.");
+        return;
+      }
+      const results = evalRules();
+      rulesList.querySelectorAll("li").forEach((li) => {
+        li.classList.remove("rule-pass", "rule-fail");
+        const r = results.find((x) => x.id === li.dataset.rule);
+        if (!r) return;
+        li.classList.add(r.ok ? "rule-pass" : "rule-fail");
+      });
+      const failed = results.filter((r) => !r.ok);
+      if (failed.length) {
+        toast(failed[0].fail || "A law is broken. Read the rules again.");
+        status.textContent = failed.map((f) => f.fail || "Rule broken.").join(" ");
+        return;
+      }
+      toast(config.successMessage || "Every law holds. The ward is true.");
+      onSolve({ puzzle: "constraintLogic" });
+    });
+    actions.appendChild(testBtn);
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "ghost-btn";
+    resetBtn.textContent = "Clear Seats";
+    resetBtn.addEventListener("click", () => {
+      slots.forEach((s) => clearSlot(s.id));
+      rulesList.querySelectorAll("li").forEach((li) => li.classList.remove("rule-pass", "rule-fail"));
+      status.textContent = config.status || "Place every token, then Test the Ward.";
+    });
+    actions.appendChild(resetBtn);
+
+    board.appendChild(el("p", "rune-prompt", config.trayLabel || "Tokens"));
+    board.appendChild(tray);
+    board.appendChild(el("p", "rune-prompt", config.altarLabel || "Seats"));
+    board.appendChild(altar);
+    board.appendChild(actions);
+    board.appendChild(status);
+    container.appendChild(board);
+  }
+
+  function renderKnotPath(container, config, onSolve) {
+    const board = boardShell(
+      config,
+      "Living Strand",
+      "Walk the knot from the marked start to the crowned end. Step only along living strands. A wrong leap or revisit frays the path."
+    );
+
+    const nodes = config.nodes || [];
+    const edges = config.edges || [];
+    const startId = config.start != null ? config.start : (nodes[0] && nodes[0].id);
+    const goalId = config.goal != null ? config.goal : (nodes[nodes.length - 1] && nodes[nodes.length - 1].id);
+
+    if (!nodes.length || !edges.length) {
+      board.appendChild(el("p", "puzzle-hint", "The knot has not been woven yet."));
+      container.appendChild(board);
+      return;
+    }
+
+    const adj = {};
+    nodes.forEach((n) => {
+      adj[n.id] = [];
+    });
+    edges.forEach(([a, b]) => {
+      if (adj[a] && adj[b]) {
+        adj[a].push(b);
+        adj[b].push(a);
+      }
+    });
 
     const stage = el("div", "knot-stage");
     const svgNS = "http://www.w3.org/2000/svg";
@@ -344,82 +578,269 @@
     svg.setAttribute("class", "knot-svg");
     svg.setAttribute("aria-hidden", "true");
 
-    // Decorative under-strands (visual crossings that are not the true path)
-    const deco = document.createElementNS(svgNS, "path");
-    deco.setAttribute(
-      "d",
-      config.decoPath ||
-        "M8 80 C 20 10, 40 90, 55 20 S 85 90, 95 40"
-    );
-    deco.setAttribute("class", "knot-deco");
-    svg.appendChild(deco);
+    if (config.decoPath) {
+      const deco = document.createElementNS(svgNS, "path");
+      deco.setAttribute("d", config.decoPath);
+      deco.setAttribute("class", "knot-deco");
+      svg.appendChild(deco);
+    }
 
-    const path = document.createElementNS(svgNS, "path");
-    const d = nodes
-      .map((n, i) => `${i === 0 ? "M" : "L"} ${n.x} ${n.y}`)
-      .join(" ");
-    path.setAttribute("d", config.pathD || d);
-    path.setAttribute("class", "knot-path");
-    path.setAttribute("id", "knot-live-path");
-    svg.appendChild(path);
+    // Draw real edges
+    edges.forEach(([a, b]) => {
+      const na = nodes.find((n) => n.id === a);
+      const nb = nodes.find((n) => n.id === b);
+      if (!na || !nb) return;
+      const line = document.createElementNS(svgNS, "line");
+      line.setAttribute("x1", na.x);
+      line.setAttribute("y1", na.y);
+      line.setAttribute("x2", nb.x);
+      line.setAttribute("y2", nb.y);
+      line.setAttribute("class", "knot-edge");
+      line.dataset.a = String(a);
+      line.dataset.b = String(b);
+      svg.appendChild(line);
+    });
 
     const progress = document.createElementNS(svgNS, "polyline");
     progress.setAttribute("class", "knot-progress");
     progress.setAttribute("points", "");
     svg.appendChild(progress);
-
     stage.appendChild(svg);
 
-    let step = 0;
-    const buttons = [];
+    const path = [];
+    const buttons = {};
+    const status = el(
+      "p",
+      "puzzle-status",
+      config.status || "Begin at the start bead. Only linked beads will take your step."
+    );
 
     function setProgress() {
-      const pts = [];
-      for (let i = 0; i <= step && i < order.length; i++) {
-        const n = nodes.find((x) => x.id === order[i]);
-        if (n) pts.push(`${n.x},${n.y}`);
-      }
+      const pts = path
+        .map((id) => {
+          const n = nodes.find((x) => x.id === id);
+          return n ? `${n.x},${n.y}` : null;
+        })
+        .filter(Boolean);
       progress.setAttribute("points", pts.join(" "));
+      svg.querySelectorAll(".knot-edge").forEach((line) => {
+        const a = Number(line.dataset.a);
+        const b = Number(line.dataset.b);
+        let used = false;
+        for (let i = 0; i < path.length - 1; i++) {
+          if (
+            (path[i] === a && path[i + 1] === b) ||
+            (path[i] === b && path[i + 1] === a)
+          ) {
+            used = true;
+            break;
+          }
+        }
+        line.classList.toggle("used", used);
+      });
+    }
+
+    function resetPath(msg) {
+      path.length = 0;
+      Object.values(buttons).forEach((b) => {
+        b.classList.remove("lit", "current", "start-mark", "goal-mark", "reachable");
+        b.disabled = false;
+      });
+      if (buttons[startId]) buttons[startId].classList.add("start-mark");
+      if (buttons[goalId]) buttons[goalId].classList.add("goal-mark");
+      setProgress();
+      if (msg) toast(msg);
+      status.textContent = "Strand reset. Touch the start bead to begin again.";
+      highlightReachable();
+    }
+
+    function highlightReachable() {
+      Object.values(buttons).forEach((b) => b.classList.remove("reachable"));
+      if (!path.length) {
+        if (buttons[startId]) buttons[startId].classList.add("reachable");
+        return;
+      }
+      const cur = path[path.length - 1];
+      (adj[cur] || []).forEach((nid) => {
+        if (path.includes(nid) && nid !== path[path.length - 2]) return;
+        // Allow undo to previous only; otherwise unvisited
+        if (nid === path[path.length - 2] || !path.includes(nid)) {
+          if (buttons[nid]) buttons[nid].classList.add("reachable");
+        }
+      });
+    }
+
+    function stepTo(n) {
+      if (!path.length) {
+        if (n.id !== startId) {
+          toast(config.mustStart || "The strand begins only at the marked start.");
+          return;
+        }
+        path.push(n.id);
+        buttons[n.id].classList.add("lit", "current");
+        setProgress();
+        highlightReachable();
+        status.textContent = "Walk the living edges. Dead ends force a new weaving.";
+        return;
+      }
+
+      const cur = path[path.length - 1];
+      // Undo one step by clicking previous
+      if (path.length >= 2 && n.id === path[path.length - 2]) {
+        buttons[cur].classList.remove("lit", "current");
+        path.pop();
+        buttons[n.id].classList.add("current");
+        setProgress();
+        highlightReachable();
+        status.textContent = "You stepped back along the strand.";
+        return;
+      }
+
+      if (!(adj[cur] || []).includes(n.id)) {
+        toast(config.crossMessage || "No living strand joins those beads. The leap frays.");
+        return;
+      }
+
+      if (path.includes(n.id)) {
+        resetPath(config.revisitMessage || "You crossed your own path. The knot refuses a loop.");
+        return;
+      }
+
+      buttons[cur].classList.remove("current");
+      path.push(n.id);
+      buttons[n.id].classList.add("lit", "current");
+      setProgress();
+      highlightReachable();
+
+      if (n.id === goalId) {
+        const needLen = config.minLength || 0;
+        if (needLen && path.length < needLen) {
+          toast("The crown is near, but the sovereign path is longer. Keep walking.");
+          return;
+        }
+        if (config.exactPath && config.exactPath.length) {
+          const match =
+            path.length === config.exactPath.length &&
+            path.every((id, i) => id === config.exactPath[i]);
+          if (!match) {
+            resetPath(
+              config.wrongRoute ||
+                "You reached an end, but not the sovereign road. Trace again from the start."
+            );
+            return;
+          }
+        }
+        Object.values(buttons).forEach((b) => {
+          b.disabled = true;
+        });
+        toast(config.successMessage || "The knot holds. The sovereign road opens.");
+        onSolve({ puzzle: "knotPath", path: path.slice() });
+        status.textContent = "The living strand is complete.";
+        return;
+      }
+
+      const nextOpts = (adj[n.id] || []).filter((id) => !path.includes(id));
+      if (!nextOpts.length && n.id !== goalId) {
+        status.textContent = "Dead end. Step back, or reset the strand.";
+        toast("A dead end. Undo a step, or clear the strand.");
+      } else {
+        status.textContent = `Steps taken: ${path.length - 1}. Seek the crowned end.`;
+      }
     }
 
     nodes.forEach((n) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "knot-node";
-      btn.textContent = n.label || String(n.id + 1);
+      btn.textContent = n.label || "";
       btn.style.left = n.x + "%";
       btn.style.top = n.y + "%";
       btn.dataset.id = String(n.id);
-      btn.setAttribute("aria-label", `Knot bead ${n.label || n.id + 1}`);
-      btn.addEventListener("click", () => {
-        const expected = order[step];
-        if (n.id === expected) {
-          btn.classList.add("lit");
-          btn.disabled = true;
-          step++;
-          setProgress();
-          if (step >= order.length) {
-            toast("The knot holds. Sovereignty opens its road.");
-            onSolve({ puzzle: "knotLabyrinth" });
-          }
-        } else {
-          toast(
-            config.crossMessage ||
-              "Wrong crossing. The strand snaps back. Begin again at the first bead."
-          );
-          step = 0;
-          buttons.forEach((b) => {
-            b.classList.remove("lit");
-            b.disabled = false;
-          });
-          setProgress();
-        }
-      });
-      buttons.push(btn);
+      if (n.id === startId) btn.classList.add("start-mark");
+      if (n.id === goalId) btn.classList.add("goal-mark");
+      btn.setAttribute(
+        "aria-label",
+        n.aria ||
+          (n.id === startId ? "Start bead" : n.id === goalId ? "Goal bead" : `Knot bead ${n.label || n.id}`)
+      );
+      btn.addEventListener("click", () => stepTo(n));
+      buttons[n.id] = btn;
       stage.appendChild(btn);
     });
 
+    const actions = el("div", "puzzle-actions");
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "ghost-btn";
+    reset.textContent = "Clear Strand";
+    reset.addEventListener("click", () => resetPath(null));
+    actions.appendChild(reset);
+
     board.appendChild(stage);
+    board.appendChild(actions);
+    board.appendChild(status);
+    highlightReachable();
+    container.appendChild(board);
+  }
+
+  function renderLoreDeduction(container, config, onSolve) {
+    const board = boardShell(
+      config,
+      "Board of Old Lore",
+      "Read every fact. The true rite follows only when you hold them together."
+    );
+
+    const facts = config.facts || [];
+    const factsBox = el("div", "lore-facts");
+    factsBox.appendChild(el("p", "rune-prompt", config.factsLabel || "What the mound remembers"));
+    const list = el("ul", "lore-fact-list");
+    facts.forEach((f) => {
+      const li = document.createElement("li");
+      li.innerHTML = f;
+      list.appendChild(li);
+    });
+    factsBox.appendChild(list);
+    board.appendChild(factsBox);
+
+    if (config.question) {
+      board.appendChild(el("div", "riddle-box", config.question));
+    }
+
+    const opts = el("div", "riddle-options");
+    let locked = false;
+    (config.options || []).forEach((opt, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      b.textContent = opt.text;
+      b.addEventListener("click", () => {
+        if (locked) return;
+        const correct = opt.correct === true || i === config.correctIndex;
+        if (correct) {
+          locked = true;
+          opts.querySelectorAll("button").forEach((x) => {
+            x.disabled = true;
+          });
+          b.classList.add("chosen-right");
+          toast(config.successMessage || "The facts lock. The rite is known.");
+          onSolve({ puzzle: "loreDeduction" });
+        } else {
+          toast(
+            opt.wrong ||
+              "That answers one scrap of lore, not the weave of all three. Read again."
+          );
+        }
+      });
+      opts.appendChild(b);
+    });
+    board.appendChild(opts);
+    board.appendChild(
+      el(
+        "p",
+        "puzzle-status",
+        config.status || "Wrong answers often fit a single fact. The mound wants the weave."
+      )
+    );
     container.appendChild(board);
   }
 
@@ -435,10 +856,6 @@
     return slots.filter((slot) => slot.accepts && slot.accepts !== "__none__");
   }
 
-  /**
-   * Ritual assembly: place manuscript tokens on illuminated hotspots
-   * (Samhain milk at the hawthorn threshold, Late Wake watches, etc.).
-   */
   function renderRitualAssembly(container, config, onSolve) {
     const board = boardShell(
       config,
@@ -661,263 +1078,22 @@
     container.appendChild(board);
   }
 
-  /**
-   * Standing-stone memory: watch a pattern of distinct runes, then repeat it.
-   * Not a mash of the same mark.
-   */
-  function renderStoneMemory(container, config, onSolve) {
-    const board = boardShell(
-      config,
-      "Nine Lives Pattern",
-      "The witch's skins change. Watch the standing stones, then strike the same pattern."
-    );
-
-    const stoneIds = config.stoneIds || ["beith", "luis", "duir", "coll", "huath"];
-    const byId = Object.fromEntries(OGHAM_LETTERS.map((o) => [o.id, o]));
-    const stones = stoneIds.map((id) => byId[id]).filter(Boolean);
-    const pattern = (config.pattern || ["luis", "duir", "coll", "huath", "duir", "beith", "coll", "luis", "huath"]).slice();
-
-    const status = el("p", "puzzle-status", "Watch the stones. Memorize the nine changes.");
-    board.appendChild(status);
-
-    const row = el("div", "stone-row");
-    const stoneBtns = {};
-    stones.forEach((s) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "stone-btn";
-      b.disabled = true;
-      b.dataset.id = s.id;
-      b.innerHTML = `<span class="stone-glyph">${s.glyph}</span><span class="stone-name">${s.tree}</span>`;
-      b.setAttribute("aria-label", s.tree);
-      stoneBtns[s.id] = b;
-      row.appendChild(b);
-    });
-    board.appendChild(row);
-
-    const entered = [];
-    let accepting = false;
-    let playing = false;
-
-    function flash(id, ms) {
-      return new Promise((resolve) => {
-        const b = stoneBtns[id];
-        if (!b) {
-          resolve();
-          return;
-        }
-        b.classList.add("flash");
-        setTimeout(() => {
-          b.classList.remove("flash");
-          resolve();
-        }, ms);
-      });
-    }
-
-    async function playPattern() {
-      playing = true;
-      accepting = false;
-      entered.length = 0;
-      Object.values(stoneBtns).forEach((b) => {
-        b.disabled = true;
-        b.classList.remove("wrong", "right");
-      });
-      status.textContent = "The skins shift. Watch.";
-      await new Promise((r) => setTimeout(r, 450));
-      for (let i = 0; i < pattern.length; i++) {
-        await flash(pattern[i], 520);
-        await new Promise((r) => setTimeout(r, 180));
-      }
-      status.textContent = "Now strike the stones in that same order.";
-      Object.values(stoneBtns).forEach((b) => {
-        b.disabled = false;
-      });
-      accepting = true;
-      playing = false;
-    }
-
-    Object.values(stoneBtns).forEach((b) => {
-      b.addEventListener("click", () => {
-        if (!accepting || playing) return;
-        const id = b.dataset.id;
-        const expect = pattern[entered.length];
-        entered.push(id);
-        if (id !== expect) {
-          accepting = false;
-          b.classList.add("wrong");
-          toast("The ninth skin slips. Watch again.");
-          status.textContent = "The pattern frayed. Watch once more.";
-          setTimeout(playPattern, 900);
-          return;
-        }
-        b.classList.add("right");
-        setTimeout(() => b.classList.remove("right"), 280);
-        if (entered.length === pattern.length) {
-          accepting = false;
-          status.textContent = "Nine changes sealed. Mercy for the trapped skin.";
-          toast("You have counted the nine skins truly.");
-          onSolve({ puzzle: "stoneMemory" });
-        } else {
-          status.textContent = `Marked ${entered.length} of ${pattern.length}.`;
-        }
-      });
-    });
-
-    const actions = el("div", "puzzle-actions");
-    const replay = document.createElement("button");
-    replay.type = "button";
-    replay.className = "ghost-btn";
-    replay.textContent = "Show Pattern Again";
-    replay.addEventListener("click", () => {
-      if (playing) return;
-      playPattern();
-    });
-    actions.appendChild(replay);
-    board.appendChild(actions);
-    container.appendChild(board);
-
-    setTimeout(playPattern, 400);
-  }
-
-  /**
-   * Riddle alone is not enough: correct answer unlocks a short mechanical seal.
-   */
-  function renderRiddleGate(container, config, onSolve) {
-    const board = boardShell(
-      config,
-      "Riddle and Seal",
-      "Wit opens the latch. A small rite must still close it."
-    );
-    board.appendChild(el("div", "riddle-box", config.riddle || ""));
-
-    const opts = el("div", "riddle-options");
-    const sealHost = el("div", "riddle-seal");
-    sealHost.hidden = true;
-
-    let answered = false;
-    (config.options || []).forEach((opt, i) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "choice-btn";
-      b.textContent = opt.text;
-      b.addEventListener("click", () => {
-        if (answered) return;
-        if (i === config.correctIndex) {
-          answered = true;
-          opts.querySelectorAll("button").forEach((x) => {
-            x.disabled = true;
-          });
-          b.classList.add("chosen-right");
-          toast("The riddle yields. Now seal it.");
-          openSeal();
-        } else {
-          toast(opt.wrong || "The Sidhe are not amused. Think again.");
-        }
-      });
-      opts.appendChild(b);
-    });
-    board.appendChild(opts);
-    board.appendChild(sealHost);
-
-    function openSeal() {
-      sealHost.hidden = false;
-      const seal = config.seal || { type: "press", label: "Press the hearthstone", done: "Sealed." };
-      sealHost.appendChild(
-        el("p", "rune-prompt", seal.prompt || "Complete the seal to finish the trial.")
-      );
-
-      if (seal.type === "order" && seal.tokens) {
-        const need = seal.tokens.slice();
-        const got = [];
-        const track = el("div", "sequence-track");
-        sealHost.appendChild(track);
-        const pal = el("div", "symbol-palette");
-        shuffle(need.slice()).forEach((t) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "symbol-btn seal-token";
-          btn.textContent = t;
-          btn.addEventListener("click", () => {
-            got.push(t);
-            track.appendChild(el("span", "sequence-chip", t));
-            btn.disabled = true;
-            if (got.length === need.length) {
-              if (got.every((v, idx) => v === need[idx])) {
-                toast(seal.done || "The seal holds.");
-                onSolve({ puzzle: "riddleGate", sealed: true });
-              } else {
-                toast("The seal twists wrong. Reset.");
-                got.length = 0;
-                track.innerHTML = "";
-                pal.querySelectorAll("button").forEach((x) => {
-                  x.disabled = false;
-                });
-              }
-            }
-          });
-          pal.appendChild(btn);
-        });
-        sealHost.appendChild(pal);
-        return;
-      }
-
-      // Default: place/press a single token onto a target
-      const tray = el("div", "ritual-tray");
-      const token = document.createElement("button");
-      token.type = "button";
-      token.className = "ritual-piece";
-      token.draggable = true;
-      token.textContent = seal.tokenLabel || "White Spot";
-      const target = el("div", "ritual-slot seal-target");
-      target.innerHTML = `<span class="ritual-slot-label">${seal.targetLabel || "Hearth"}</span>`;
-
-      function finish() {
-        if (target.classList.contains("filled")) return;
-        target.classList.add("filled");
-        target.appendChild(el("div", "ritual-placed", token.textContent));
-        token.remove();
-        toast(seal.done || "The seal holds.");
-        onSolve({ puzzle: "riddleGate", sealed: true });
-      }
-
-      token.addEventListener("dragstart", (e) => {
-        e.dataTransfer.setData("text/seal", "1");
-      });
-      target.addEventListener("dragover", (e) => e.preventDefault());
-      target.addEventListener("drop", (e) => {
-        e.preventDefault();
-        finish();
-      });
-      token.addEventListener("click", () => {
-        tray.querySelectorAll(".ritual-piece").forEach((x) => x.classList.remove("selected"));
-        token.classList.add("selected");
-      });
-      target.addEventListener("click", () => {
-        if (token.classList.contains("selected")) finish();
-      });
-
-      tray.appendChild(token);
-      sealHost.appendChild(el("p", "puzzle-status", seal.label || "Place the token to seal your answer."));
-      sealHost.appendChild(tray);
-      sealHost.appendChild(target);
-    }
-
-    container.appendChild(board);
-  }
-
   window.CaitPuzzles = {
     render(type, container, config, onSolve) {
       const map = {
         hiddenCat: renderHiddenCat,
         oghamCipher: renderOghamCipher,
-        knotLabyrinth: renderKnotLabyrinth,
+        constraintLogic: renderConstraintLogic,
+        knotPath: renderKnotPath,
+        loreDeduction: renderLoreDeduction,
         ritualAssembly: renderRitualAssembly,
-        stoneMemory: renderStoneMemory,
-        riddleGate: renderRiddleGate,
-        // Legacy aliases redirect to stronger mechanics
+        // Dead shallow types redirect to stronger engines
+        knotLabyrinth: renderKnotPath,
+        stoneMemory: renderConstraintLogic,
+        riddleGate: renderLoreDeduction,
+        riddle: renderLoreDeduction,
         oghamMatch: renderOghamCipher,
-        runeSequence: renderKnotLabyrinth,
-        riddle: renderRiddleGate,
+        runeSequence: renderKnotPath,
         milkOffering: renderRitualAssembly,
       };
       const fn = map[type];
