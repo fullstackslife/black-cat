@@ -407,7 +407,7 @@ body {
 }
 
 .page-veil--in .page-veil-sheet {
-  animation: sheet-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: sheet-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .page-veil--hold .page-veil-sheet {
@@ -415,7 +415,12 @@ body {
 }
 
 .page-veil--out .page-veil-sheet {
-  animation: sheet-out 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: sheet-out 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+body.leaf-turning {
+  overflow: hidden;
+  touch-action: none;
 }
 
 .page-veil-copy {
@@ -508,9 +513,28 @@ body {
   .page-veil-sheet {
     border-left-width: 5px;
   }
+
+  /*
+   * Keep path choices in the thumb zone once reached, so a tap isn't
+   * miles below the art while the next leaf opens at the top.
+   */
+  .choices {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    margin-top: 1.25rem;
+    padding: 0.75rem 0.35rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+    background:
+      linear-gradient(180deg, rgba(10, 14, 12, 0) 0%, rgba(10, 14, 12, 0.92) 28%, rgba(10, 14, 12, 0.98) 100%);
+    border-top: 1px solid rgba(232, 197, 106, 0.28);
+  }
+
+  .page-veil-copy {
+    padding-bottom: 18vh; /* keep title in the visual center above the thumb zone */
+  }
 }
 
-/* Keep a shortened leaf cover even when OS reduce-motion is on, so mobile still feels a turn. */
+/* Shortened, but still visible, when OS reduce-motion is on. */
 @media (prefers-reduced-motion: reduce) {
   .scene-slide-in,
   .scene-slide-out,
@@ -526,7 +550,7 @@ body {
 
   .page-veil--in .page-veil-sheet,
   .page-veil--out .page-veil-sheet {
-    animation-duration: 0.16s !important;
+    animation-duration: 0.28s !important;
   }
 }
 

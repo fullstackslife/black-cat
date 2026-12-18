@@ -144,22 +144,30 @@
     if (titleEl) titleEl.textContent = title || "Turning the leaf";
     veil.dataset.flavor = flavor || "mound";
     veil.classList.remove("page-veil--in", "page-veil--hold", "page-veil--out", "page-veil--active");
-    void veil.offsetWidth;
+    document.body.classList.add("leaf-turning");
 
-    // Phase 1: opaque sheet slides over the current page (unmistakable on mobile).
+    // Double rAF so the first paint of the sheet is on-screen before we animate
+    // (matters when the user tapped a choice at the bottom of a long mobile page).
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     veil.classList.add("page-veil--active", "page-veil--in");
-    await wait(REDUCE_MOTION ? 160 : 420);
+
+    // Slow cover: user is often looking at bottom choices; fixed overlay must finish first.
+    await wait(REDUCE_MOTION ? 280 : 700);
+
+    // Swap + scroll ONLY while fully covered so the jump to top is invisible.
     onMidpoint();
     window.scrollTo(0, 0);
 
-    // Phase 2: hold so the title is readable, then sheet slides away.
     veil.classList.remove("page-veil--in");
     veil.classList.add("page-veil--hold");
-    await wait(REDUCE_MOTION ? 120 : 380);
+    await wait(REDUCE_MOTION ? 400 : 950);
+
     veil.classList.remove("page-veil--hold");
     veil.classList.add("page-veil--out");
-    await wait(REDUCE_MOTION ? 160 : 420);
+    await wait(REDUCE_MOTION ? 280 : 650);
+
     veil.classList.remove("page-veil--active", "page-veil--out");
+    document.body.classList.remove("leaf-turning");
   }
 
   function go(nodeId, opts) {
@@ -190,15 +198,16 @@
       return;
     }
 
-    const root = app();
-    const current = root && root.querySelector(".scene");
     transitioning = true;
-    if (current) current.classList.add("scene-slide-out");
-
+    // Do not animate the old scene away under the thumb; the full-screen leaf is the turn.
     runPageTurn(pathFlavor(nodeId), leafCaption(nodeId), () => applyNode(true))
-      .catch(() => applyNode(true))
+      .catch(() => {
+        applyNode(true);
+        document.body.classList.remove("leaf-turning");
+      })
       .finally(() => {
         transitioning = false;
+        document.body.classList.remove("leaf-turning");
       });
   }
 
@@ -220,7 +229,7 @@
 
     const next = node.puzzle.next;
     if (next) {
-      setTimeout(() => go(next), 650);
+      setTimeout(() => go(next), REDUCE_MOTION ? 500 : 900);
     }
   }
 
