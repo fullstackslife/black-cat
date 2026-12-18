@@ -332,14 +332,9 @@ body {
   width: 100%;
 }
 
-/* Horizontal leaf slide: reads clearly on phones (no subtle 3D curl). */
-.scene-slide-out {
-  animation: leaf-slide-out 0.4s ease-in both;
-  pointer-events: none;
-}
-
-.scene-slide-in {
-  animation: leaf-slide-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/* Soft arrive after a real crossfade (no blank interstitial). */
+.scene-arrive {
+  animation: scene-arrive 0.45s ease-out both;
 }
 
 .manuscript-reveal .scene-kicker,
@@ -349,73 +344,60 @@ body {
 .manuscript-reveal .puzzle-host,
 .manuscript-reveal .ending-banner,
 .reveal-beat {
-  animation: leaf-rise 0.55s ease-out both;
+  animation: leaf-rise 0.5s ease-out both;
 }
 
-.manuscript-reveal .scene-kicker { animation-delay: 0.12s; }
-.manuscript-reveal .scene-title { animation-delay: 0.2s; }
-.manuscript-reveal .scene-lead { animation-delay: 0.28s; }
-.manuscript-reveal .scene-text > *:nth-child(1) { animation-delay: 0.34s; }
-.manuscript-reveal .scene-text > *:nth-child(2) { animation-delay: 0.42s; }
-.manuscript-reveal .scene-text > *:nth-child(3) { animation-delay: 0.5s; }
-.manuscript-reveal .scene-text > *:nth-child(n+4) { animation-delay: 0.56s; }
-.manuscript-reveal .puzzle-host { animation-delay: 0.4s; }
-.scene-slide-in > .illum-panel.reveal-beat { animation-delay: 0.08s; }
-.choices.reveal-beat { animation-delay: 0.58s; }
-.manuscript-reveal .ending-banner { animation-delay: 0.4s; }
+.manuscript-reveal .scene-kicker { animation-delay: 0.05s; }
+.manuscript-reveal .scene-title { animation-delay: 0.1s; }
+.manuscript-reveal .scene-lead { animation-delay: 0.16s; }
+.manuscript-reveal .scene-text > *:nth-child(1) { animation-delay: 0.2s; }
+.manuscript-reveal .scene-text > *:nth-child(2) { animation-delay: 0.26s; }
+.manuscript-reveal .scene-text > *:nth-child(3) { animation-delay: 0.32s; }
+.manuscript-reveal .scene-text > *:nth-child(n+4) { animation-delay: 0.36s; }
+.manuscript-reveal .puzzle-host { animation-delay: 0.24s; }
+.scene-arrive > .illum-panel.reveal-beat { animation-delay: 0.04s; }
+.choices.reveal-beat { animation-delay: 0.38s; }
+.manuscript-reveal .ending-banner { animation-delay: 0.24s; }
 
-@keyframes leaf-slide-out {
-  from { opacity: 1; transform: translateX(0); }
-  to { opacity: 0.35; transform: translateX(-28%); }
-}
-
-@keyframes leaf-slide-in {
-  from { opacity: 0; transform: translateX(36%); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes leaf-rise {
-  from { opacity: 0; transform: translateY(18px); }
+@keyframes scene-arrive {
+  from { opacity: 0.72; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/*
- * Full-screen opaque leaf cover. This is the part that must feel obvious on mobile:
- * sheet slides in, title holds, sheet slides out.
- */
-.page-veil {
-  pointer-events: none;
+@keyframes leaf-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Frozen clone of the page you were looking at (including bottom choices). */
+.scene-freeze {
   position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: none;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: auto;
+  box-shadow: 0 0 0 1px rgba(232, 197, 106, 0.2);
+  background: #0e1210;
 }
 
-.page-veil--active {
-  display: block;
-  pointer-events: auto; /* block taps mid-turn on mobile */
+.scene-freeze--out {
+  animation: freeze-peel 0.48s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-.page-veil-sheet {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(165deg, #2a2218 0%, #141c18 45%, #1a1510 100%);
-  border-left: 6px solid var(--gold);
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
-  transform: translateX(105%);
+@keyframes freeze-peel {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-18%);
+    filter: brightness(0.85);
+  }
 }
 
-.page-veil--in .page-veil-sheet {
-  animation: sheet-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-.page-veil--hold .page-veil-sheet {
-  transform: translateX(0);
-}
-
-.page-veil--out .page-veil-sheet {
-  animation: sheet-out 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.scene-soft-in {
+  animation: scene-arrive 0.28s ease-out both;
 }
 
 body.leaf-turning {
@@ -423,86 +405,43 @@ body.leaf-turning {
   touch-action: none;
 }
 
-.page-veil-copy {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 1.5rem;
-  text-align: center;
-  opacity: 0;
-  z-index: 2;
-}
+/* Native View Transitions: old page → new page, not a blank loader. */
+@supports (view-transition-name: none) {
+  .illum-panel {
+    view-transition-name: illum;
+  }
 
-.page-veil--in .page-veil-copy,
-.page-veil--hold .page-veil-copy {
-  animation: copy-in 0.35s ease-out 0.18s forwards;
-}
+  .scene-title {
+    view-transition-name: scene-title;
+  }
 
-.page-veil--out .page-veil-copy {
-  animation: copy-out 0.28s ease-in forwards;
-}
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.45s;
+    animation-timing-function: ease;
+  }
 
-.page-veil-mark {
-  margin: 0;
-  font-family: var(--font-rune);
-  font-size: clamp(2.8rem, 12vw, 4.5rem);
-  color: var(--gold);
-  text-shadow: 0 0 28px var(--glow-gold);
-  line-height: 1;
-}
+  ::view-transition-old(root) {
+    animation-name: vt-old-peel;
+  }
 
-.page-veil-kicker {
-  margin: 0;
-  font-family: var(--font-rune);
-  font-size: 0.78rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--moss);
-}
+  ::view-transition-new(root) {
+    animation-name: vt-new-arrive;
+  }
 
-.page-veil-title {
-  margin: 0.35rem 0 0;
-  max-width: 16ch;
-  font-family: var(--font-display);
-  font-size: clamp(1.55rem, 7vw, 2.4rem);
-  line-height: 1.15;
-  color: var(--gold);
-}
+  @keyframes vt-old-peel {
+    to {
+      opacity: 0;
+      transform: translateX(-12%);
+    }
+  }
 
-.page-veil[data-flavor="ember"] .page-veil-sheet {
-  background: linear-gradient(165deg, #3a1e14 0%, #1a100c 50%, #2a1810 100%);
-}
-
-.page-veil[data-flavor="river"] .page-veil-sheet {
-  background: linear-gradient(165deg, #143028 0%, #0c1818 50%, #102428 100%);
-}
-
-.page-veil[data-flavor="highland"] .page-veil-sheet {
-  background: linear-gradient(165deg, #1a2430 0%, #101820 50%, #182028 100%);
-}
-
-@keyframes sheet-in {
-  from { transform: translateX(105%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes sheet-out {
-  from { transform: translateX(0); }
-  to { transform: translateX(-105%); }
-}
-
-@keyframes copy-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes copy-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  @keyframes vt-new-arrive {
+    from {
+      opacity: 0;
+      transform: translateX(10%);
+    }
+  }
 }
 
 @media (max-width: 720px) {
@@ -510,14 +449,6 @@ body.leaf-turning {
     grid-template-columns: 8px minmax(0, 1fr) 6px;
   }
 
-  .page-veil-sheet {
-    border-left-width: 5px;
-  }
-
-  /*
-   * Keep path choices in the thumb zone once reached, so a tap isn't
-   * miles below the art while the next leaf opens at the top.
-   */
   .choices {
     position: sticky;
     bottom: 0;
@@ -528,29 +459,25 @@ body.leaf-turning {
       linear-gradient(180deg, rgba(10, 14, 12, 0) 0%, rgba(10, 14, 12, 0.92) 28%, rgba(10, 14, 12, 0.98) 100%);
     border-top: 1px solid rgba(232, 197, 106, 0.28);
   }
-
-  .page-veil-copy {
-    padding-bottom: 18vh; /* keep title in the visual center above the thumb zone */
-  }
 }
 
-/* Shortened, but still visible, when OS reduce-motion is on. */
 @media (prefers-reduced-motion: reduce) {
-  .scene-slide-in,
-  .scene-slide-out,
+  .scene-arrive,
   .manuscript-reveal .scene-kicker,
   .manuscript-reveal .scene-title,
   .manuscript-reveal .scene-lead,
   .manuscript-reveal .scene-text > *,
   .manuscript-reveal .puzzle-host,
   .manuscript-reveal .ending-banner,
-  .reveal-beat {
+  .reveal-beat,
+  .scene-freeze--out,
+  .scene-soft-in {
     animation: none !important;
   }
 
-  .page-veil--in .page-veil-sheet,
-  .page-veil--out .page-veil-sheet {
-    animation-duration: 0.28s !important;
+  .illum-panel,
+  .scene-title {
+    view-transition-name: none;
   }
 }
 

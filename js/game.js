@@ -99,78 +99,115 @@
   const REDUCE_MOTION =
     typeof matchMedia === "function" &&
     matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  function pathFlavor(nodeId) {
-    const id = String(nodeId || "");
-    if (/samhain|nine_|big_ears|ending_blessed/.test(id)) return "ember";
-    if (/irusan|clonmac|ending_peace/.test(id)) return "river";
-    if (/procession|tildrum|sovereign|wake|ending_guardian/.test(id)) return "highland";
-    if (/ogham|mound|prologue|sidhe/.test(id)) return "mound";
-    return "mound";
-  }
-
-  function leafCaption(nodeId) {
-    const story = window.CAIT_STORY || {};
-    const node = story[nodeId];
-    if (node && node.title) return node.title;
-    return "Turning the leaf";
-  }
-
-  function ensureVeil() {
-    let veil = document.getElementById("page-veil");
-    if (veil) return veil;
-    veil = document.createElement("div");
-    veil.id = "page-veil";
-    veil.className = "page-veil";
-    veil.setAttribute("aria-hidden", "true");
-    veil.innerHTML =
-      '<div class="page-veil-sheet"></div>' +
-      '<div class="page-veil-copy">' +
-      '<p class="page-veil-mark">᚛</p>' +
-      '<p class="page-veil-kicker">Turning the leaf</p>' +
-      '<p class="page-veil-title" id="page-veil-title"></p>' +
-      "</div>";
-    document.body.appendChild(veil);
-    return veil;
-  }
+  const prefetched = new Set();
 
   function wait(ms) {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
 
-  async function runPageTurn(flavor, title, onMidpoint) {
-    const veil = ensureVeil();
-    const titleEl = document.getElementById("page-veil-title");
-    if (titleEl) titleEl.textContent = title || "Turning the leaf";
-    veil.dataset.flavor = flavor || "mound";
-    veil.classList.remove("page-veil--in", "page-veil--hold", "page-veil--out", "page-veil--active");
+  function artUrlForNode(node) {
+    if (!node) return null;
+    if (node.puzzle && node.puzzle.imageSrc) return node.puzzle.imageSrc;
+    const art = window.CaitArt && window.CaitArt.illuminations;
+    if (node.art && art && art[node.art] && art[node.art].src) return art[node.art].src;
+    return null;
+  }
+
+  function warmImage(src) {
+    if (!src || prefetched.has(src)) return Promise.resolve();
+    prefetched.add(src);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = "async";
+      const done = () => resolve();
+      img.onload = done;
+      img.onerror = done;
+      img.src = src;
+      if (typeof img.decode === "function") {
+        img.decode().then(done).catch(done);
+      }
+    });
+  }
+
+  function collectNodeUrls(nodeId) {
+    const story = window.CAIT_STORY || {};
+    const node = story[nodeId];
+    if (!node) return [];
+    const urls = [];
+    const primary = artUrlForNode(node);
+    if (primary) urls.push(primary);
+    (node.choices || []).forEach((c) => {
+      const nextUrl = artUrlForNode(story[c.next]);
+      if (nextUrl) urls.push(nextUrl);
+    });
+    if (node.puzzle && node.puzzle.next) {
+      const after = artUrlForNode(story[node.puzzle.next]);
+      if (after) urls.push(after);
+    }
+    return urls;
+  }
+
+  function prefetchNode(nodeId) {
+    return Promise.all(collectNodeUrls(nodeId).map(warmImage));
+  }
+
+  /** Snapshot the current viewport so we crossfade real pixels, never a blank sheet. */
+  function snapshotViewport() {
+    const overlay = document.createElement("div");
+    overlay.className = "scene-freeze";
+    overlay.setAttribute("aria-hidden", "true");
+    const stage = document.querySelector(".book-shell") || app();
+    if (!stage) return null;
+    const rect = stage.getBoundingClientRect();
+    overlay.style.top = Math.max(0, rect.top) + "px";
+    overlay.style.left = Math.max(0, rect.left) + "px";
+    overlay.style.width = rect.width + "px";
+    overlay.style.height = Math.min(window.innerHeight - Math.max(0, rect.top), rect.height) + "px";
+    try {
+      // Clone visible stage content as a frozen layer over the thumb.
+      const clone = stage.cloneNode(true);
+      clone.querySelectorAll("script").forEach((s) => s.remove());
+      clone.style.margin = "0";
+      clone.style.maxWidth = "none";
+      clone.style.width = "100%";
+      clone.style.pointerEvents = "none";
+      // Offset clone so the part under the viewport stays aligned.
+      const shift = Math.min(0, rect.top);
+      clone.style.transform = `translateY(${shift}px)`;
+      overlay.appendChild(clone);
+    } catch (_) {
+      return null;
+    }
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  async function crossfadeTo(mutate) {
     document.body.classList.add("leaf-turning");
+    const freeze = REDUCE_MOTION ? null : snapshotViewport();
 
-    // Double rAF so the first paint of the sheet is on-screen before we animate
-    // (matters when the user tapped a choice at the bottom of a long mobile page).
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    veil.classList.add("page-veil--active", "page-veil--in");
-
-    // Slow cover: user is often looking at bottom choices; fixed overlay must finish first.
-    await wait(REDUCE_MOTION ? 280 : 700);
-
-    // Swap + scroll ONLY while fully covered so the jump to top is invisible.
-    onMidpoint();
+    mutate();
     window.scrollTo(0, 0);
 
-    veil.classList.remove("page-veil--in");
-    veil.classList.add("page-veil--hold");
-    await wait(REDUCE_MOTION ? 400 : 950);
+    // Let the new scene paint (and decoded images show) under the freeze.
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-    veil.classList.remove("page-veil--hold");
-    veil.classList.add("page-veil--out");
-    await wait(REDUCE_MOTION ? 280 : 650);
-
-    veil.classList.remove("page-veil--active", "page-veil--out");
+    if (freeze) {
+      freeze.classList.add("scene-freeze--out");
+      await wait(480);
+      freeze.remove();
+    } else {
+      const root = app();
+      if (root) {
+        root.classList.add("scene-soft-in");
+        await wait(280);
+        root.classList.remove("scene-soft-in");
+      }
+    }
     document.body.classList.remove("leaf-turning");
   }
 
-  function go(nodeId, opts) {
+  async function go(nodeId, opts) {
     const story = window.CAIT_STORY;
     if (!story || !story[nodeId]) {
       console.error("Missing node", nodeId);
@@ -189,9 +226,10 @@
       save();
       updateHud();
       renderScene(node, { animateIn: Boolean(animateIn) });
+      // Warm the next branches so later turns are not blank waits.
+      prefetchNode(nodeId);
     };
 
-    // Restore / instant: no leaf turn.
     if (options.skipEffects || options.instant) {
       applyNode(false);
       window.scrollTo(0, 0);
@@ -199,16 +237,29 @@
     }
 
     transitioning = true;
-    // Do not animate the old scene away under the thumb; the full-screen leaf is the turn.
-    runPageTurn(pathFlavor(nodeId), leafCaption(nodeId), () => applyNode(true))
-      .catch(() => {
-        applyNode(true);
+    try {
+      // Decode destination art first so the new leaf is not an empty frame.
+      await prefetchNode(nodeId);
+
+      if (typeof document.startViewTransition === "function" && !REDUCE_MOTION) {
+        document.body.classList.add("leaf-turning");
+        const vt = document.startViewTransition(() => {
+          applyNode(true);
+          window.scrollTo(0, 0);
+        });
+        await vt.finished.catch(() => {});
         document.body.classList.remove("leaf-turning");
-      })
-      .finally(() => {
-        transitioning = false;
-        document.body.classList.remove("leaf-turning");
-      });
+      } else {
+        await crossfadeTo(() => applyNode(true));
+      }
+    } catch (_) {
+      applyNode(true);
+      window.scrollTo(0, 0);
+      document.body.classList.remove("leaf-turning");
+    } finally {
+      transitioning = false;
+      document.body.classList.remove("leaf-turning");
+    }
   }
 
   function onPuzzleSolve(node, result) {
@@ -229,7 +280,7 @@
 
     const next = node.puzzle.next;
     if (next) {
-      setTimeout(() => go(next), REDUCE_MOTION ? 500 : 900);
+      setTimeout(() => go(next), 400);
     }
   }
 
@@ -245,8 +296,7 @@
       "scene" +
       (node.hero ? " scene-is-hero" : "") +
       (hasArt ? " scene-has-art" : "") +
-      (animateIn ? " scene-slide-in" : "");
-    scene.dataset.path = pathFlavor(state.nodeId);
+      (animateIn ? " scene-arrive" : "");
 
     // Illuminated art panel
     if (hasArt) {
