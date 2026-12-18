@@ -1,4 +1,4 @@
-/* Cait Sìth — Highland peat, bog myrtle green, copper gold, mist blue */
+/* Cait Sìth: Highland peat, bog myrtle green, copper gold, mist blue */
 :root {
   --peat: #1a1510;
   --bog: #0d2a1f;
@@ -17,7 +17,7 @@
   --font-display: "Cinzel Decorative", serif;
   --font-story: "Cormorant Garamond", Georgia, serif;
   --font-rune: "Uncial Antiqua", "Cinzel Decorative", serif;
-  --stage-max: 920px;
+  --stage-max: 1280px;
 }
 
 *,
@@ -257,27 +257,59 @@ body {
 .manuscript .drop-cap {
   float: left;
   font-family: var(--font-display);
-  font-size: 3.6rem;
-  line-height: 0.8;
-  padding: 0.15rem 0.45rem 0 0;
+  font-size: 3.15rem;
+  line-height: 0.9;
+  margin: 0.05em 0.28em 0 0;
+  padding: 0;
   color: var(--blood-rowan);
   text-shadow: 1px 1px 0 var(--gold);
+  font-kerning: normal;
+  font-variant: normal;
+  letter-spacing: normal;
 }
 
-.drop-cap-line::first-line {
-  font-variant: small-caps;
-  letter-spacing: 0.04em;
+.drop-cap-line {
+  font-variant: normal;
+  letter-spacing: normal;
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1;
 }
 
 /* Stage / scenes */
 .stage {
   max-width: var(--stage-max);
+  width: min(100%, var(--stage-max));
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 2rem) 4rem;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 2.25rem) 4rem;
 }
 
 .scene {
   animation: scene-in 0.7s ease-out;
+}
+
+/* Desktop: illuminated art beside manuscript text (not a phone strip) */
+@media (min-width: 960px) {
+  .scene:not(.scene-is-hero) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 3vw, 2.75rem);
+    align-items: stretch;
+  }
+
+  .scene:not(.scene-is-hero) > .illum-panel {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+    margin-bottom: 0;
+  }
+
+  /* Portrait hero panels must not become a 1600px scroll wall at wide stage */
+  .scene-is-hero .illum-frame img {
+    max-height: min(68vh, 640px);
+    width: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+  }
 }
 
 @keyframes scene-in {
@@ -360,16 +392,36 @@ body {
   font-size: clamp(1.15rem, 2.5vw, 1.4rem);
   font-style: italic;
   color: var(--cream-ink);
-  max-width: 32ch;
+  max-width: 52ch;
 }
 
 .scene-body {
-  margin-top: 2rem;
+  margin-top: 0.35rem;
+  min-width: 0;
+}
+
+.scene:not(.scene-is-hero) .scene-body {
+  margin-top: 0;
+}
+
+.scene-is-hero .scene-body {
+  margin-top: 1.5rem;
 }
 
 .scene-text {
-  font-size: clamp(1.15rem, 2.2vw, 1.35rem);
+  font-size: clamp(1.15rem, 2vw, 1.32rem);
   color: var(--cream-ink);
+  font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1;
+  letter-spacing: normal;
+  font-variant: normal;
+  max-width: 62ch;
+}
+
+@media (min-width: 960px) {
+  .scene:not(.scene-is-hero) .scene-text {
+    max-width: none;
+  }
 }
 
 .scene-text p {

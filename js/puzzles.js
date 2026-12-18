@@ -42,7 +42,7 @@
         "p",
         "puzzle-hint",
         config.hint ||
-          "Peer into the gloaming. Look for the white spot upon a black breast — the mark of the fairy king."
+          "Peer into the gloaming. Look for the white spot upon a black breast, the mark of the fairy king."
       )
     );
 
@@ -89,7 +89,7 @@
     const target = document.createElement("button");
     target.type = "button";
     target.className = "hide-target";
-    target.setAttribute("aria-label", "A shadowy form — could this be the Cat-sìth?");
+    target.setAttribute("aria-label", "A shadowy form. Could this be the Cat-sìth?");
     target.innerHTML = CAT_SVG;
     const pos = config.position || {
       left: 12 + Math.random() * 70,
@@ -213,7 +213,7 @@
     function redraw() {
       track.innerHTML = "";
       if (!entered.length) {
-        track.appendChild(el("span", "puzzle-hint", "— empty path —"));
+        track.appendChild(el("span", "puzzle-hint", "(empty path)"));
         return;
       }
       entered.forEach((g) => track.appendChild(el("span", "sequence-chip", g)));
@@ -284,7 +284,7 @@
     container.appendChild(board);
   }
 
-  /** Samhain milk offering — place the saucer correctly among symbols */
+  /** Samhain milk offering: place the saucer correctly among symbols */
   function renderMilkOffering(container, config, onSolve) {
     const board = el("div", "puzzle-board");
     board.appendChild(el("h3", "puzzle-title", config.title || "Samhain Saucer"));
@@ -293,7 +293,7 @@
         "p",
         "puzzle-hint",
         config.hint ||
-          "Leave milk at the threshold marked by the hawthorn rune (Uath) — the gate between worlds."
+          "Leave milk at the threshold marked by the hawthorn rune (Uath), the gate between worlds."
       )
     );
 

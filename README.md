@@ -1,6 +1,6 @@
-# Cait Sìth — King of the Fairies
+# Cait Sìth: King of the Fairies
 
-A folklore choose-your-own-adventure steeped in Irish and Scottish Gaelic tradition. Play as a wanderer who meets **Cait Sìth** (Cat Sìth / Cat Sí) — the spectral black fairy cat with the white breast-spot — through illuminated story boards, Ogham puzzles, and rites of Samhain and the Late Wake.
+A folklore choose-your-own-adventure steeped in Irish and Scottish Gaelic tradition. Play as a wanderer who meets **Cait Sìth** (Cat Sìth / Cat Sí), the spectral black fairy cat with the white breast-spot, through illuminated story boards, Ogham puzzles, and rites of Samhain and the Late Wake.
 
 ## Play
 
@@ -16,11 +16,11 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Paths in the tale
 
-- **King of the Cats** — the nine-cat funeral, Tom Tildrum & Tim Toldrum
-- **Irusan** — the Irish king of cats, Seanchan the poet, Clonmacnoise
-- **Fèill Fhadalach** — the Late Wake and soul-guarding riddles
-- **Samhain** — milk offerings, hawthorn thresholds, nine lives
-- **Ogham grove** — tree-letters (Beith, Luis, Duir, Coll, Uath…)
+- **King of the Cats**: the nine-cat funeral, Tom Tildrum & Tim Toldrum
+- **Irusan**: the Irish king of cats, Seanchan the poet, Clonmacnoise
+- **Fèill Fhadalach**: the Late Wake and soul-guarding riddles
+- **Samhain**: milk offerings, hawthorn thresholds, nine lives
+- **Ogham grove**: tree-letters (Beith, Luis, Duir, Coll, Uath…)
 
 ## Puzzles
 

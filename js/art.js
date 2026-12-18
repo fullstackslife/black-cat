@@ -1,6 +1,6 @@
 /**
  * Insular / pre-Christian illuminated page composer.
- * Raster WebP illuminations only (krea-3) — no SVG hero art.
+ * Raster WebP illuminations only (krea-3); no SVG hero art.
  * Pigments: orpiment gold, vermillion, malachite, lapis, peat-ink.
  */
 (function () {

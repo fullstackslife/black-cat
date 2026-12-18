@@ -1,5 +1,5 @@
 /**
- * Branching tale of Cait Sìth — Highland & Irish paths.
+ * Branching tale of Cait Sìth: Highland & Irish paths.
  * Each node may include: title, kicker, art, text[], choices[], puzzle, lore[], rewards, ending
  */
 window.CAIT_STORY = {
@@ -13,7 +13,7 @@ window.CAIT_STORY = {
     lead: "A spectral black cat with a white breast-spot walks the thresholds between this world and the Sidhe.",
     text: [
       "The peat-reek rises. Ogham stones lean like old teeth. Somewhere between Highland mist and Irish mound, the fairy monarch stirs.",
-      "You are a wanderer who has heard the old names — <span class=\"gaelic\">Cat Sìth</span>, <span class=\"gaelic\">Cat Sí</span>, Irusan, Tom Tildrum — and the mound has opened a door.",
+      "You are a wanderer who has heard the old names: <span class=\"gaelic\">Cat Sìth</span>, <span class=\"gaelic\">Cat Sí</span>, Irusan, Tom Tildrum. The mound has opened a door.",
     ],
     lore: ["pronunciation", "whiteSpot", "sidhe"],
     choices: [
@@ -27,7 +27,7 @@ window.CAIT_STORY = {
     art: "hiddenBoard",
     text: [
       "Hawthorn claws the night air. Standing stones bear tree-letters. The door in the hill breathes warm as a sleeping beast.",
-      "Three paths braid from this place — the Highland road of crowned cats, the Irish road of the poet and the giant Irusan, and the Samhain road of milk and blessing.",
+      "Three paths braid from this place: the Highland road of crowned cats, the Irish road of the poet and the giant Irusan, and the Samhain road of milk and blessing.",
     ],
     lore: ["sidhe"],
     puzzle: {
@@ -45,7 +45,7 @@ window.CAIT_STORY = {
     kicker: "You have seen the King",
     art: "fairyRing",
     text: [
-      "Gold eyes open in the gloaming. The Cat-sìth regards you — neither pet nor predator, but sovereign of the fairy court.",
+      "Gold eyes open in the gloaming. The Cat-sìth regards you, neither pet nor predator, but sovereign of the fairy court.",
       "<span class=\"lore-note\">Choose your road carefully. Each path holds puzzles of rune, riddle, and rite.</span>",
     ],
     rewards: { blessings: 1 },
@@ -80,7 +80,7 @@ window.CAIT_STORY = {
     kicker: "Wisdom rooted",
     art: "ogham",
     text: [
-      "The pillars hum. You now carry four tree-letters in your marrow — enough to open deeper doors.",
+      "The pillars hum. You now carry four tree-letters in your marrow, enough to open deeper doors.",
     ],
     rewards: { runes: 4, blessings: 1 },
     lore: ["ogham"],
@@ -91,7 +91,7 @@ window.CAIT_STORY = {
     ],
   },
 
-  /* ——— Highland: King of the Cats ——— */
+  /* === Highland: King of the Cats === */
   procession: {
     title: "Nine Cats on the Road",
     kicker: "The King of the Cats",
@@ -104,7 +104,7 @@ window.CAIT_STORY = {
     puzzle: {
       type: "hiddenCat",
       title: "Which Cat Speaks?",
-      hint: "Find the cat with the brightest white spot — the herald of the procession.",
+      hint: "Find the cat with the brightest white spot, the herald of the procession.",
       opacity: 0.35,
       position: { left: 48, top: 55 },
       decoys: 7,
@@ -117,7 +117,7 @@ window.CAIT_STORY = {
     kicker: "A burden of words",
     art: "funeralDetail",
     text: [
-      "You hold the message that unseats kings. Carry it home — or refuse the errand and walk another fate.",
+      "You hold the message that unseats kings. Carry it home, or refuse the errand and walk another fate.",
     ],
     rewards: { blessings: 1 },
     choices: [
@@ -132,7 +132,7 @@ window.CAIT_STORY = {
     kicker: "The chimney waits",
     art: "tildrumHearth",
     text: [
-      "A cottage. A fire. An ordinary black cat upon the hearthstone — until you speak.",
+      "A cottage. A fire. An ordinary black cat upon the hearthstone, until you speak.",
       "\"Tom Tildrum, Tim Toldrum is dead.\"",
     ],
     puzzle: {
@@ -144,7 +144,7 @@ window.CAIT_STORY = {
       options: [
         { text: "King of the Mice", wrong: "The cats hiss. Wrong realm." },
         { text: "King of the Cats", wrong: null },
-        { text: "Lord of Samhain alone", wrong: "Samhain is a night — not the throne." },
+        { text: "Lord of Samhain alone", wrong: "Samhain is a night, not the throne." },
         { text: "Servant of Big Ears", wrong: "Do not speak that dread name lightly." },
       ],
       correctIndex: 1,
@@ -157,7 +157,7 @@ window.CAIT_STORY = {
     kicker: "A new king rises",
     art: "chimneyKing",
     text: [
-      "The hearth-cat swells with dignity. <span class=\"gaelic\">\"Then I am King of the Cats!\"</span> — and vanishes up the chimney in a rush of soot and gold.",
+      "The hearth-cat swells with dignity. <span class=\"gaelic\">\"Then I am King of the Cats!\"</span>, and vanishes up the chimney in a rush of soot and gold.",
       "You have witnessed the oldest Highland succession. The Sidhe will remember your voice.",
     ],
     rewards: { blessings: 3, souls: 1 },
@@ -174,7 +174,7 @@ window.CAIT_STORY = {
     kicker: "Rowan · Oak · Hazel",
     art: "mistRoad",
     text: [
-      "The procession pauses. To walk among crowned cats, you must trace the ward of kings: Rowan, Oak, Hazel — protection, strength, wisdom.",
+      "The procession pauses. To walk among crowned cats, you must trace the ward of kings: Rowan, Oak, Hazel: protection, strength, wisdom.",
     ],
     puzzle: {
       type: "runeSequence",
@@ -210,13 +210,13 @@ window.CAIT_STORY = {
     ],
   },
 
-  /* ——— Wake / soul vigil ——— */
+  /* === Wake / soul vigil === */
   wake_house: {
     title: "Fèill Fhadalach",
     kicker: "The Late Wake",
     art: "wakeRiddles",
     text: [
-      "Fires burn low. Music and riddles fill the timber hall. An unburied soul lies guarded — for the Cat-sìth may leap the shroud and steal what belongs to the afterlife.",
+      "Fires burn low. Music and riddles fill the timber hall. An unburied soul lies guarded, for the Cat-sìth may leap the shroud and steal what belongs to the afterlife.",
       "Your task: distract the fairy cat until dawn's burial.",
     ],
     lore: ["soulVigil"],
@@ -227,7 +227,7 @@ window.CAIT_STORY = {
       riddle:
         "I have no breath, yet I keep the dead from wandering; I have no blade, yet I turn the fairy cat aside. What am I, sung at the Late Wake?",
       options: [
-        { text: "A church bell alone", wrong: "Bells help — but the old answer is wider." },
+        { text: "A church bell alone", wrong: "Bells help, but the old answer is wider." },
         { text: "Riddle, music, and dance", wrong: null },
         { text: "A bowl of salt", wrong: "Salt is for other thresholds." },
         { text: "Silence and darkness", wrong: "Silence invites the leap." },
@@ -253,20 +253,20 @@ window.CAIT_STORY = {
     ],
   },
 
-  /* ——— Samhain ——— */
+  /* === Samhain === */
   samhain_eve: {
     title: "Samhain Night",
     kicker: "The saucer at the door",
     art: "hawthornDoor",
     text: [
-      "On this night the veil thins. Households leave milk for the Cat-sìth. Blessing follows the gift; curse follows neglect — cows' milk dried for a year.",
-      "Mark the hawthorn rune — Uath — the threshold letter — and set your offering true.",
+      "On this night the veil thins. Households leave milk for the Cat-sìth. Blessing follows the gift; curse follows neglect: cows' milk dried for a year.",
+      "Mark the hawthorn rune (Uath), the threshold letter, and set your offering true.",
     ],
     lore: ["samhainMilk"],
     puzzle: {
       type: "milkOffering",
       title: "Place the Samhain Saucer",
-      hint: "Choose the hawthorn rune (Uath / ᚆ) — gate between worlds.",
+      hint: "Choose the hawthorn rune (Uath / ᚆ), gate between worlds.",
       runeIds: ["huath", "beith", "tinne", "gort"],
       correctId: "huath",
       next: "samhain_blessed",
@@ -279,7 +279,7 @@ window.CAIT_STORY = {
     art: "cowsBlessing",
     text: [
       "A shadow drinks. The white spot gleams once. Fortune settles on your house like dew.",
-      "Yet rumor walks of witches who wore cat-shape nine times — and of darker summons best left alone.",
+      "Yet rumor walks of witches who wore cat-shape nine times, and of darker summons best left alone.",
     ],
     rewards: { blessings: 3 },
     lore: ["samhainMilk", "nineLives"],
@@ -296,13 +296,13 @@ window.CAIT_STORY = {
     kicker: "Witch · cat · forever",
     art: "ninthSkin",
     text: [
-      "Some say the Cat-sìth was a witch who took feline form nine times. On the ninth change, she was trapped — and so cats are said to have nine lives.",
+      "Some say the Cat-sìth was a witch who took feline form nine times. On the ninth change, she was trapped, and so cats are said to have nine lives.",
     ],
     lore: ["nineLives"],
     puzzle: {
       type: "runeSequence",
       title: "Count the Nine",
-      hint: "Enter nine hawthorn marks (ᚆ) — one for each life — then stop.",
+      hint: "Enter nine hawthorn marks (ᚆ), one for each life, then stop.",
       sequence: ["ᚆ", "ᚆ", "ᚆ", "ᚆ", "ᚆ", "ᚆ", "ᚆ", "ᚆ", "ᚆ"],
       palette: ["ᚆ", "ᚇ", "ᚁ"],
       next: "nine_done",
@@ -323,10 +323,10 @@ window.CAIT_STORY = {
 
   big_ears_whisper: {
     title: "Whisper of Big Ears",
-    kicker: "Taghairm — do not walk this road",
+    kicker: "Taghairm: do not walk this road",
     art: "bigEars",
     text: [
-      "Old Mull lore speaks of Taghairm — a dread rite said to summon a giant demonic Cait Sìth named Big Ears, promising wealth to those who endured the spirits' taunts.",
+      "Old Mull lore speaks of Taghairm, a dread rite said to summon a giant demonic Cait Sìth named Big Ears, promising wealth to those who endured the spirits' taunts.",
       "<span class=\"lore-note\">The wise leave such summons to legend. You turn from that fire. The mound approves.</span>",
     ],
     lore: ["taghairm"],
@@ -337,20 +337,20 @@ window.CAIT_STORY = {
     ],
   },
 
-  /* ——— Ireland: Irusan ——— */
+  /* === Ireland: Irusan === */
   irusan_road: {
     title: "Road to Clonmacnoise",
     kicker: "Irusan, King of the Cats",
     art: "shannonReeds",
     text: [
-      "In Ireland, Seanchan Torpest — chief poet — satirized the cats for letting mice spoil his food. Irusan, monstrous fairy king, seized the proud bard and fled toward Clonmacnoise.",
+      "In Ireland, Seanchan Torpest, chief poet, satirized the cats for letting mice spoil his food. Irusan, monstrous fairy king, seized the proud bard and fled toward Clonmacnoise.",
       "You arrive as Saint Ciarán's iron still glows in memory. Find Irusan among the reeds before pride dooms the poet again.",
     ],
     lore: ["irusan"],
     puzzle: {
       type: "hiddenCat",
       title: "Find Irusan",
-      hint: "The giant fairy cat hides by the Shannon — look low among dark reeds for the white spot.",
+      hint: "The giant fairy cat hides by the Shannon. Look low among dark reeds for the white spot.",
       opacity: 0.3,
       position: { left: 22, top: 62 },
       decoys: 6,
@@ -363,12 +363,12 @@ window.CAIT_STORY = {
     kicker: "Pride and paw",
     art: "irusanPoet",
     text: [
-      "Irusan rises dog-tall and taller in fairy measure. Seanchan clings to the great back. Words — not only iron — may still mend this.",
+      "Irusan rises dog-tall and taller in fairy measure. Seanchan clings to the great back. Words, not only iron, may still mend this.",
     ],
     rewards: { blessings: 1 },
     choices: [
       { text: "Urge the poet to retract his satire", next: "irusan_apology" },
-      { text: "Stand with Ciarán's memory — strike with wit's iron", next: "irusan_iron" },
+      { text: "Stand with Ciarán's memory: strike with wit's iron", next: "irusan_iron" },
       { text: "Offer Irusan a riddle of respect", next: "irusan_riddle" },
     ],
   },
@@ -378,7 +378,7 @@ window.CAIT_STORY = {
     kicker: "Pride bends",
     art: "irusanPoet",
     text: [
-      "Seanchan mutters a new verse — praise for the hunters of mice. Irusan sets him down with a snort that shakes the tower. The Shannon keeps its secrets.",
+      "Seanchan mutters a new verse: praise for the hunters of mice. Irusan sets him down with a snort that shakes the tower. The Shannon keeps its secrets.",
     ],
     rewards: { blessings: 2, souls: 1 },
     choices: [
@@ -392,7 +392,7 @@ window.CAIT_STORY = {
     kicker: "As Ciarán did",
     art: "ciaranIron",
     text: [
-      "You raise a brand of heated words — satire against cruelty, not against cats. Irusan recoils as from Saint Ciarán's bar. The poet tumbles free, humbled.",
+      "You raise a brand of heated words: satire against cruelty, not against cats. Irusan recoils as from Saint Ciarán's bar. The poet tumbles free, humbled.",
     ],
     rewards: { blessings: 1, runes: 1 },
     lore: ["irusan"],
@@ -407,7 +407,7 @@ window.CAIT_STORY = {
     kicker: "For the Irish king",
     art: "irusanPoet",
     text: [
-      "You bow — not in fear, but in the old courtesy owed a fairy monarch. Irusan's ears tilt. Speak rightly, and the poet may yet keep his tongue.",
+      "You bow, not in fear, but in the old courtesy owed a fairy monarch. Irusan's ears tilt. Speak rightly, and the poet may yet keep his tongue.",
     ],
     puzzle: {
       type: "riddle",
@@ -417,16 +417,16 @@ window.CAIT_STORY = {
         "I am owed when verse cuts without cause; I am paid when the tongue bows to the claw. What does the King of Cats require of Seanchan?",
       options: [
         { text: "Gold from Clonmacnoise", wrong: "Irusan is not bought with coin." },
-        { text: "Honour — and an end to unjust satire", wrong: null },
+        { text: "Honour, and an end to unjust satire", wrong: null },
         { text: "Nine lives in tribute", wrong: "Lives are not his tax today." },
-        { text: "Silence forever", wrong: "Poets must speak — but wisely." },
+        { text: "Silence forever", wrong: "Poets must speak, but wisely." },
       ],
       correctIndex: 1,
       next: "irusan_apology",
     },
   },
 
-  /* ——— Endings ——— */
+  /* === Endings === */
   ending_guardian: {
     title: "Guardian of Thresholds",
     kicker: "Ending",
@@ -434,7 +434,7 @@ window.CAIT_STORY = {
     ending: true,
     endingTitle: "Anamchara of the Mound",
     text: [
-      "You return to the Sidhe door as one who has kept souls and read stones. The Cat-sìth walks beside you until the mist takes him — white spot last to fade.",
+      "You return to the Sidhe door as one who has kept souls and read stones. The Cat-sìth walks beside you until the mist takes him, white spot last to fade.",
     ],
   },
 
@@ -445,7 +445,7 @@ window.CAIT_STORY = {
     ending: true,
     endingTitle: "Milk & Mercy",
     text: [
-      "Your saucer never empties of fortune. The cows give. The fairy king passes your door with a nod. In the old tongue, you are <span class=\"gaelic\">beannichte</span> — blessed.",
+      "Your saucer never empties of fortune. The cows give. The fairy king passes your door with a nod. In the old tongue, you are <span class=\"gaelic\">beannichte</span>: blessed.",
     ],
   },
 
@@ -456,7 +456,7 @@ window.CAIT_STORY = {
     ending: true,
     endingTitle: "Between Poet and Paw",
     text: [
-      "Ireland remembers you in the margins of Seanchan's verses — the wanderer who taught pride to bow. Irusan hunts mice, not bards. The Shannon runs quiet.",
+      "Ireland remembers you in the margins of Seanchan's verses: the wanderer who taught pride to bow. Irusan hunts mice, not bards. The Shannon runs quiet.",
     ],
   },
 };
