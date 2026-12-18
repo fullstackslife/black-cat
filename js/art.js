@@ -10,6 +10,21 @@
       w: 880,
       h: 1168,
     },
+    crowned: {
+      src: "assets/illuminations/cait-crowned-amber.webp",
+      w: 880,
+      h: 1168,
+    },
+    samhainNight: {
+      src: "assets/illuminations/cait-samhain-night.webp",
+      w: 880,
+      h: 1168,
+    },
+    ninthSkin: {
+      src: "assets/illuminations/witch-ninth-skin.webp",
+      w: 880,
+      h: 1168,
+    },
     mound: {
       src: "assets/illuminations/mound-threshold.webp",
       w: 1360,
@@ -20,8 +35,33 @@
       w: 1360,
       h: 768,
     },
+    funeralDetail: {
+      src: "assets/illuminations/funeral-coffin-crown.webp",
+      w: 1360,
+      h: 768,
+    },
+    funeralWide: {
+      src: "assets/illuminations/funeral-nine-wide.webp",
+      w: 1360,
+      h: 768,
+    },
+    uprightWalk: {
+      src: "assets/illuminations/cait-walking-upright.webp",
+      w: 1360,
+      h: 768,
+    },
     samhain: {
       src: "assets/illuminations/samhain-saucer.webp",
+      w: 1360,
+      h: 768,
+    },
+    hawthornDoor: {
+      src: "assets/illuminations/samhain-hawthorn-door.webp",
+      w: 1360,
+      h: 768,
+    },
+    cowsBlessing: {
+      src: "assets/illuminations/samhain-cows-blessing.webp",
       w: 1360,
       h: 768,
     },
@@ -30,13 +70,83 @@
       w: 1360,
       h: 768,
     },
+    wakeRiddles: {
+      src: "assets/illuminations/wake-riddles-hall.webp",
+      w: 1360,
+      h: 768,
+    },
+    wakeCatnip: {
+      src: "assets/illuminations/wake-catnip-guard.webp",
+      w: 1360,
+      h: 768,
+    },
     irusan: {
       src: "assets/illuminations/irusan-clonmacnoise.webp",
       w: 1360,
       h: 768,
     },
+    irusanPoet: {
+      src: "assets/illuminations/irusan-seanchan.webp",
+      w: 1360,
+      h: 768,
+    },
+    ciaranIron: {
+      src: "assets/illuminations/ciaran-hot-iron.webp",
+      w: 1360,
+      h: 768,
+    },
+    shannonReeds: {
+      src: "assets/illuminations/shannon-reeds-dusk.webp",
+      w: 1360,
+      h: 768,
+    },
     ogham: {
       src: "assets/illuminations/ogham-grove.webp",
+      w: 1360,
+      h: 768,
+    },
+    oghamStones: {
+      src: "assets/illuminations/ogham-carved-stones.webp",
+      w: 1360,
+      h: 768,
+    },
+    tildrumHearth: {
+      src: "assets/illuminations/tom-tildrum-hearth.webp",
+      w: 1360,
+      h: 768,
+    },
+    chimneyKing: {
+      src: "assets/illuminations/tom-chimney-ascent.webp",
+      w: 1360,
+      h: 768,
+    },
+    peatCottage: {
+      src: "assets/illuminations/peat-fire-cottage.webp",
+      w: 1360,
+      h: 768,
+    },
+    mistRoad: {
+      src: "assets/illuminations/highland-mist-road.webp",
+      w: 1360,
+      h: 768,
+    },
+    bigEars: {
+      src: "assets/illuminations/taghairm-big-ears.webp",
+      w: 1360,
+      h: 768,
+    },
+    sidheCourt: {
+      src: "assets/illuminations/sidhe-court-hall.webp",
+      w: 1360,
+      h: 768,
+    },
+    fairyRing: {
+      src: "assets/illuminations/fairy-ring-mound.webp",
+      w: 1360,
+      h: 768,
+    },
+    hiddenBoard: {
+      src: "assets/illuminations/hidden-cat-board.webp",
       w: 1360,
       h: 768,
     },

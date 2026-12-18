@@ -8,7 +8,7 @@ window.CAIT_STORY = {
   prologue: {
     title: "Cait Sìth",
     kicker: "Rìgh nan Cat · King of the Fairies",
-    art: "sovereign",
+    art: "crowned",
     hero: true,
     lead: "A spectral black cat with a white breast-spot walks the thresholds between this world and the Sidhe.",
     text: [
@@ -24,7 +24,7 @@ window.CAIT_STORY = {
   mound: {
     title: "The Mound Threshold",
     kicker: "Sídhe · Fáilte",
-    art: "mound",
+    art: "hiddenBoard",
     text: [
       "Hawthorn claws the night air. Standing stones bear tree-letters. The door in the hill breathes warm as a sleeping beast.",
       "Three paths braid from this place — the Highland road of crowned cats, the Irish road of the poet and the giant Irusan, and the Samhain road of milk and blessing.",
@@ -35,7 +35,7 @@ window.CAIT_STORY = {
       title: "Find the Hidden Cat-sìth",
       hint: "Among the mound's shadows, seek the white spot on a black breast.",
       opacity: 0.32,
-      position: { left: 68, top: 42 },
+      position: { left: 48, top: 72 },
       next: "mound_found",
     },
   },
@@ -43,7 +43,7 @@ window.CAIT_STORY = {
   mound_found: {
     title: "The White Spot Revealed",
     kicker: "You have seen the King",
-    art: "mound",
+    art: "fairyRing",
     text: [
       "Gold eyes open in the gloaming. The Cat-sìth regards you — neither pet nor predator, but sovereign of the fairy court.",
       "<span class=\"lore-note\">Choose your road carefully. Each path holds puzzles of rune, riddle, and rite.</span>",
@@ -60,7 +60,7 @@ window.CAIT_STORY = {
   ogham_grove: {
     title: "Ogham Grove",
     kicker: "Tree-letters of the mound",
-    art: "ogham",
+    art: "oghamStones",
     text: [
       "Birch for beginnings. Rowan for ward. Oak for strength. Hazel for wisdom. Hawthorn for the threshold between worlds.",
       "The stones wait for a living hand to marry stroke to meaning.",
@@ -95,7 +95,7 @@ window.CAIT_STORY = {
   procession: {
     title: "Nine Cats on the Road",
     kicker: "The King of the Cats",
-    art: "procession",
+    art: "funeralWide",
     text: [
       "By moonlight you meet them: nine black cats walking upright, bearing a coffin topped with a crown.",
       "One turns its gold eyes upon you. <span class=\"gaelic\">\"Tell Tom Tildrum that Tim Toldrum is dead.\"</span>",
@@ -115,13 +115,13 @@ window.CAIT_STORY = {
   procession_message: {
     title: "The Message",
     kicker: "A burden of words",
-    art: "procession",
+    art: "funeralDetail",
     text: [
       "You hold the message that unseats kings. Carry it home — or refuse the errand and walk another fate.",
     ],
     rewards: { blessings: 1 },
     choices: [
-      { text: "Carry the message to the hearth", next: "tildrum_hearth", hint: "Speak the names aloud" },
+      { text: "Carry the message to the hearth", next: "tildrum_cottage", hint: "Speak the names aloud" },
       { text: "Refuse and seek the wake-house", next: "wake_house", hint: "Souls need guarding" },
       { text: "Ask the cats of sovereignty's knot", next: "sovereignty_knot" },
     ],
@@ -130,7 +130,7 @@ window.CAIT_STORY = {
   tildrum_hearth: {
     title: "Tom Tildrum's Hearth",
     kicker: "The chimney waits",
-    art: "procession",
+    art: "tildrumHearth",
     text: [
       "A cottage. A fire. An ordinary black cat upon the hearthstone — until you speak.",
       "\"Tom Tildrum, Tim Toldrum is dead.\"",
@@ -155,7 +155,7 @@ window.CAIT_STORY = {
   tildrum_crowned: {
     title: "Up the Chimney",
     kicker: "A new king rises",
-    art: "sovereign",
+    art: "chimneyKing",
     text: [
       "The hearth-cat swells with dignity. <span class=\"gaelic\">\"Then I am King of the Cats!\"</span> — and vanishes up the chimney in a rush of soot and gold.",
       "You have witnessed the oldest Highland succession. The Sidhe will remember your voice.",
@@ -172,7 +172,7 @@ window.CAIT_STORY = {
   sovereignty_knot: {
     title: "Knot of Sovereignty",
     kicker: "Rowan · Oak · Hazel",
-    art: "ogham",
+    art: "mistRoad",
     text: [
       "The procession pauses. To walk among crowned cats, you must trace the ward of kings: Rowan, Oak, Hazel — protection, strength, wisdom.",
     ],
@@ -189,12 +189,24 @@ window.CAIT_STORY = {
   sovereignty_done: {
     title: "The Path Holds",
     kicker: "Accepted among the nine",
-    art: "procession",
+    art: "uprightWalk",
     text: ["The cats bow their crowned heads. You may walk the Highland road as a guest of the court."],
     rewards: { runes: 3, blessings: 2 },
     choices: [
-      { text: "Deliver Tom Tildrum's message", next: "tildrum_hearth" },
+      { text: "Deliver Tom Tildrum's message", next: "tildrum_cottage" },
       { text: "Turn toward the wake", next: "wake_house" },
+    ],
+  },
+
+  tildrum_cottage: {
+    title: "The Peat Cottage",
+    kicker: "A door in the mist",
+    art: "peatCottage",
+    text: [
+      "Smoke lifts from a thatched roof. Hawthorn leans by the lintel. Within, a hearth waits for a message that unseats kings.",
+    ],
+    choices: [
+      { text: "Enter and speak to the hearth-cat", next: "tildrum_hearth" },
     ],
   },
 
@@ -202,7 +214,7 @@ window.CAIT_STORY = {
   wake_house: {
     title: "Fèill Fhadalach",
     kicker: "The Late Wake",
-    art: "wake",
+    art: "wakeRiddles",
     text: [
       "Fires burn low. Music and riddles fill the timber hall. An unburied soul lies guarded — for the Cat-sìth may leap the shroud and steal what belongs to the afterlife.",
       "Your task: distract the fairy cat until dawn's burial.",
@@ -228,7 +240,7 @@ window.CAIT_STORY = {
   wake_held: {
     title: "Dawn Burial",
     kicker: "The soul passes safe",
-    art: "wake",
+    art: "wakeCatnip",
     text: [
       "The Cat-sìth circles, tempted by catnip and verse, but never leaps. At first light the body is laid in earth. The soul is kept.",
     ],
@@ -245,7 +257,7 @@ window.CAIT_STORY = {
   samhain_eve: {
     title: "Samhain Night",
     kicker: "The saucer at the door",
-    art: "samhain",
+    art: "hawthornDoor",
     text: [
       "On this night the veil thins. Households leave milk for the Cat-sìth. Blessing follows the gift; curse follows neglect — cows' milk dried for a year.",
       "Mark the hawthorn rune — Uath — the threshold letter — and set your offering true.",
@@ -264,7 +276,7 @@ window.CAIT_STORY = {
   samhain_blessed: {
     title: "Blessing of the Sidhe",
     kicker: "The milk is taken",
-    art: "samhain",
+    art: "cowsBlessing",
     text: [
       "A shadow drinks. The white spot gleams once. Fortune settles on your house like dew.",
       "Yet rumor walks of witches who wore cat-shape nine times — and of darker summons best left alone.",
@@ -282,7 +294,7 @@ window.CAIT_STORY = {
   nine_lives: {
     title: "Nine Transformations",
     kicker: "Witch · cat · forever",
-    art: "sovereign",
+    art: "ninthSkin",
     text: [
       "Some say the Cat-sìth was a witch who took feline form nine times. On the ninth change, she was trapped — and so cats are said to have nine lives.",
     ],
@@ -300,7 +312,7 @@ window.CAIT_STORY = {
   nine_done: {
     title: "The Ninth Skin",
     kicker: "Understanding sealed",
-    art: "sovereign",
+    art: "samhainNight",
     text: ["You understand the trap of the ninth skin. Mercy, not mockery, is due the fairy cat."],
     rewards: { runes: 1, blessings: 1 },
     choices: [
@@ -312,7 +324,7 @@ window.CAIT_STORY = {
   big_ears_whisper: {
     title: "Whisper of Big Ears",
     kicker: "Taghairm — do not walk this road",
-    art: "mound",
+    art: "bigEars",
     text: [
       "Old Mull lore speaks of Taghairm — a dread rite said to summon a giant demonic Cait Sìth named Big Ears, promising wealth to those who endured the spirits' taunts.",
       "<span class=\"lore-note\">The wise leave such summons to legend. You turn from that fire. The mound approves.</span>",
@@ -329,7 +341,7 @@ window.CAIT_STORY = {
   irusan_road: {
     title: "Road to Clonmacnoise",
     kicker: "Irusan, King of the Cats",
-    art: "irusan",
+    art: "shannonReeds",
     text: [
       "In Ireland, Seanchan Torpest — chief poet — satirized the cats for letting mice spoil his food. Irusan, monstrous fairy king, seized the proud bard and fled toward Clonmacnoise.",
       "You arrive as Saint Ciarán's iron still glows in memory. Find Irusan among the reeds before pride dooms the poet again.",
@@ -349,7 +361,7 @@ window.CAIT_STORY = {
   irusan_found: {
     title: "Facing Irusan",
     kicker: "Pride and paw",
-    art: "irusan",
+    art: "irusanPoet",
     text: [
       "Irusan rises dog-tall and taller in fairy measure. Seanchan clings to the great back. Words — not only iron — may still mend this.",
     ],
@@ -364,7 +376,7 @@ window.CAIT_STORY = {
   irusan_apology: {
     title: "The Satire Withdrawn",
     kicker: "Pride bends",
-    art: "irusan",
+    art: "irusanPoet",
     text: [
       "Seanchan mutters a new verse — praise for the hunters of mice. Irusan sets him down with a snort that shakes the tower. The Shannon keeps its secrets.",
     ],
@@ -378,7 +390,7 @@ window.CAIT_STORY = {
   irusan_iron: {
     title: "Iron and Verse",
     kicker: "As Ciarán did",
-    art: "irusan",
+    art: "ciaranIron",
     text: [
       "You raise a brand of heated words — satire against cruelty, not against cats. Irusan recoils as from Saint Ciarán's bar. The poet tumbles free, humbled.",
     ],
@@ -393,7 +405,7 @@ window.CAIT_STORY = {
   irusan_riddle: {
     title: "Riddle of Respect",
     kicker: "For the Irish king",
-    art: "irusan",
+    art: "irusanPoet",
     text: [
       "You bow — not in fear, but in the old courtesy owed a fairy monarch. Irusan's ears tilt. Speak rightly, and the poet may yet keep his tongue.",
     ],
@@ -418,7 +430,7 @@ window.CAIT_STORY = {
   ending_guardian: {
     title: "Guardian of Thresholds",
     kicker: "Ending",
-    art: "mound",
+    art: "sidheCourt",
     ending: true,
     endingTitle: "Anamchara of the Mound",
     text: [
@@ -429,7 +441,7 @@ window.CAIT_STORY = {
   ending_blessed: {
     title: "Blessed of Samhain",
     kicker: "Ending",
-    art: "samhain",
+    art: "cowsBlessing",
     ending: true,
     endingTitle: "Milk & Mercy",
     text: [
@@ -440,7 +452,7 @@ window.CAIT_STORY = {
   ending_peacemaker: {
     title: "Peacemaker of Clonmacnoise",
     kicker: "Ending",
-    art: "irusan",
+    art: "ciaranIron",
     ending: true,
     endingTitle: "Between Poet and Paw",
     text: [
