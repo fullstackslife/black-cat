@@ -35,6 +35,7 @@ jobs:
             -e "s|href=\"css/styles.css\"|href=\"css/styles.css?v=${V}\"|" \
             -e "s|src=\"js/lore.js\"|src=\"js/lore.js?v=${V}\"|" \
             -e "s|src=\"js/art.js\"|src=\"js/art.js?v=${V}\"|" \
+            -e "s|src=\"js/puzzle-logic.js\"|src=\"js/puzzle-logic.js?v=${V}\"|" \
             -e "s|src=\"js/puzzles.js\"|src=\"js/puzzles.js?v=${V}\"|" \
             -e "s|src=\"js/story.js\"|src=\"js/story.js?v=${V}\"|" \
             -e "s|src=\"js/game.js\"|src=\"js/game.js?v=${V}\"|" \
