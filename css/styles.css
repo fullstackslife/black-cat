@@ -887,6 +887,59 @@ body.leaf-turning {
   color: var(--cream-ink);
 }
 
+button.ogham-key-chip--btn {
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+button.ogham-key-chip--btn:hover,
+button.ogham-key-chip--btn:focus-visible {
+  border-color: rgba(232, 197, 106, 0.55);
+  background: rgba(31, 92, 69, 0.35);
+  outline: none;
+}
+
+button.ogham-key-chip--btn:active {
+  transform: translateY(1px);
+}
+
+.phrase-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.phrase-tile {
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid rgba(232, 197, 106, 0.35);
+  background: rgba(12, 18, 14, 0.85);
+  color: var(--cream-ink);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+}
+
+.phrase-tile:hover:not(:disabled),
+.phrase-tile:focus-visible:not(:disabled) {
+  border-color: var(--gold);
+  background: rgba(31, 92, 69, 0.4);
+  outline: none;
+}
+
+.phrase-tile.used,
+.phrase-tile:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.phrase-track {
+  min-height: 2.5rem;
+}
+
 .ogham-key-chip strong {
   font-family: var(--font-rune);
   color: var(--gold);

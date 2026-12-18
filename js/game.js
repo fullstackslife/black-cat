@@ -264,14 +264,18 @@
 
     const animateIn = renderOpts && renderOpts.animateIn;
     const scene = document.createElement("article");
-    const hasArt = Boolean(node.art && window.CaitArt);
+    // Puzzle boards that carry their own illumination must not duplicate the scene art above.
+    const puzzleOwnsArt = Boolean(
+      node.puzzle && (node.puzzle.imageSrc || node.puzzle.onArt || node.puzzle.hideSceneArt)
+    );
+    const hasArt = Boolean(node.art && window.CaitArt && !puzzleOwnsArt);
     scene.className =
       "scene" +
       (node.hero ? " scene-is-hero" : "") +
       (hasArt ? " scene-has-art" : "") +
       (animateIn ? " scene-arrive" : "");
 
-    // Illuminated art panel
+    // Illuminated art panel (skipped when the puzzle is the board)
     if (hasArt) {
       const wrap = document.createElement("div");
       wrap.innerHTML = window.CaitArt.panel(

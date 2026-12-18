@@ -1,7 +1,7 @@
 /**
  * Interactive puzzle boards for Cait Sith story scenes.
- * Types: hiddenCat | oghamCipher | constraintLogic | knotPath | loreDeduction | ritualAssembly
- * Removed as real challenges: knotLabyrinth (numbered beads), stoneMemory (watch-repeat), bare MC riddle.
+ * Types: oghamCipher | constraintLogic | knotPath | phraseBuild | ritualAssembly
+ * Retired from the tale: hiddenCat (obvious-spot hunts), loreDeduction (multiple choice).
  */
 (function () {
   const OGHAM_LETTERS = [
@@ -220,7 +220,7 @@
     const board = boardShell(
       config,
       "Ogham of the Mound",
-      "Read the strokes left to right. Match each glyph to its Latin letter in the grove key, then assemble the keyword."
+      "Read each cipher stroke against the grove key. Tap a key glyph to add its Latin letter. No free alphabet."
     );
 
     const answer = String(config.answer || "CAIT").toUpperCase();
@@ -232,23 +232,14 @@
     cipher.forEach((o, idx) => {
       const cell = el("div", "ogham-cipher-glyph");
       cell.innerHTML = `<span class="ogham-big">${o.glyph}</span><span class="ogham-caption">stroke ${idx + 1}</span>`;
-      cell.title = "Unknown until read against the grove key";
+      cell.title = "Match this stroke in the grove key";
       cipherRow.appendChild(cell);
     });
     board.appendChild(cipherRow);
 
-    board.appendChild(el("p", "rune-prompt", "Grove key (tree-letter to Latin)"));
-    const keyGrid = el("div", "ogham-key-grid");
-    const keyPool = config.keyIds
-      ? config.keyIds.map((id) => byId[id]).filter(Boolean)
-      : OGHAM_LETTERS.slice();
-    shuffle(keyPool).forEach((o) => {
-      const chip = el("div", "ogham-key-chip");
-      chip.innerHTML = `<strong>${o.glyph}</strong> ${o.tree} = <em>${o.letter}</em>`;
-      chip.title = o.gloss;
-      keyGrid.appendChild(chip);
-    });
-    board.appendChild(keyGrid);
+    board.appendChild(
+      el("p", "rune-prompt", "Grove key: tap a glyph to enter its letter (order matters)")
+    );
 
     const assembled = [];
     const track = el("div", "sequence-track cipher-track");
@@ -265,37 +256,37 @@
     }
     redraw();
 
-    const palette = el("div", "symbol-palette cipher-palette");
-    const letters = shuffle(
-      (config.letterPalette || ["B", "L", "D", "U", "I", "R", "C", "H", "T", "S", "N", "G"]).slice()
-    );
-    answer.split("").forEach((ch) => {
-      if (!letters.includes(ch)) letters.push(ch);
-    });
-
-    letters.forEach((L) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "symbol-btn";
-      b.textContent = L;
-      b.addEventListener("click", () => {
-        if (assembled.length >= answer.length) return;
-        assembled.push(L);
+    function tryCommit() {
+      if (assembled.length !== answer.length) return;
+      if (assembled.join("") === answer) {
+        toast(config.successMessage || "The mound answers. The keyword is rooted.");
+        onSolve({ puzzle: "oghamCipher", word: answer });
+      } else {
+        toast("The strokes reject that reading. Clear and read the key again.");
+        assembled.length = 0;
         redraw();
-        if (assembled.length === answer.length) {
-          if (assembled.join("") === answer) {
-            toast(config.successMessage || "The mound answers. The keyword is rooted.");
-            onSolve({ puzzle: "oghamCipher", word: answer });
-          } else {
-            toast("The strokes reject that reading. Clear the path and try again.");
-            assembled.length = 0;
-            redraw();
-          }
-        }
+      }
+    }
+
+    const keyGrid = el("div", "ogham-key-grid");
+    const keyPool = config.keyIds
+      ? config.keyIds.map((id) => byId[id]).filter(Boolean)
+      : OGHAM_LETTERS.slice();
+    shuffle(keyPool).forEach((o) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "ogham-key-chip ogham-key-chip--btn";
+      chip.innerHTML = `<strong>${o.glyph}</strong> ${o.tree} = <em>${o.letter}</em>`;
+      chip.title = o.gloss + " (tap to enter " + o.letter + ")";
+      chip.addEventListener("click", () => {
+        if (assembled.length >= answer.length) return;
+        assembled.push(o.letter);
+        redraw();
+        tryCommit();
       });
-      palette.appendChild(b);
+      keyGrid.appendChild(chip);
     });
-    board.appendChild(palette);
+    board.appendChild(keyGrid);
 
     const actions = el("div", "puzzle-actions");
     const clear = document.createElement("button");
@@ -312,7 +303,7 @@
       el(
         "p",
         "puzzle-status",
-        config.status || "Use the key honestly. A wrong keyword frays the reading."
+        config.status || "Match each cipher stroke to the key, then tap those glyphs in order."
       )
     );
     container.appendChild(board);
@@ -783,65 +774,139 @@
     container.appendChild(board);
   }
 
-  function renderLoreDeduction(container, config, onSolve) {
+  function renderPhraseBuild(container, config, onSolve) {
     const board = boardShell(
       config,
-      "Board of Old Lore",
-      "Read every fact. The true rite follows only when you hold them together."
+      "Words of Power",
+      "Assemble the spoken rite in true order. Distractors sit among the tiles; wrong order frays the charm."
     );
 
-    const facts = config.facts || [];
-    const factsBox = el("div", "lore-facts");
-    factsBox.appendChild(el("p", "rune-prompt", config.factsLabel || "What the mound remembers"));
-    const list = el("ul", "lore-fact-list");
-    facts.forEach((f) => {
-      const li = document.createElement("li");
-      li.innerHTML = f;
-      list.appendChild(li);
-    });
-    factsBox.appendChild(list);
-    board.appendChild(factsBox);
-
-    if (config.question) {
-      board.appendChild(el("div", "riddle-box", config.question));
+    const answer = (config.words || []).map((w) => String(w));
+    if (!answer.length) {
+      board.appendChild(el("p", "puzzle-hint", "The phrase is unfinished in the tale."));
+      container.appendChild(board);
+      return;
     }
 
-    const opts = el("div", "riddle-options");
+    if (config.prompt) {
+      board.appendChild(el("div", "riddle-box", config.prompt));
+    }
+
+    const assembled = [];
+    const track = el("div", "sequence-track phrase-track");
+    track.setAttribute("aria-live", "polite");
+    board.appendChild(track);
+
+    const status = el(
+      "p",
+      "puzzle-status",
+      config.status || "Tap tiles in speaking order. Clear to begin again."
+    );
+
+    function redraw() {
+      track.innerHTML = "";
+      if (!assembled.length) {
+        track.appendChild(el("span", "puzzle-hint", "nothing spoken yet"));
+        return;
+      }
+      assembled.forEach((w) => track.appendChild(el("span", "sequence-chip", w)));
+    }
+    redraw();
+
     let locked = false;
-    (config.options || []).forEach((opt, i) => {
+    const pool = shuffle(
+      answer
+        .map((w, i) => ({ id: "a" + i, text: w, keep: true }))
+        .concat(
+          (config.distractors || []).map((w, i) => ({
+            id: "d" + i,
+            text: String(w),
+            keep: false,
+          }))
+        )
+    );
+
+    const tray = el("div", "phrase-tray");
+    const buttons = {};
+
+    function tryCommit() {
+      if (locked || assembled.length !== answer.length) return;
+      const ok = assembled.every((w, i) => w === answer[i]);
+      if (ok) {
+        locked = true;
+        Object.values(buttons).forEach((b) => {
+          b.disabled = true;
+        });
+        toast(config.successMessage || "The words hold. The rite is spoken.");
+        onSolve({ puzzle: "phraseBuild", phrase: answer.join(" ") });
+        status.textContent = "The spoken rite is sealed.";
+      } else {
+        toast(config.failMessage || "That order breaks the charm. Clear and speak again.");
+        assembled.length = 0;
+        redraw();
+        Object.values(buttons).forEach((b) => {
+          b.disabled = false;
+          b.classList.remove("used");
+        });
+        status.textContent = "Wrong order. Clear the path and try again.";
+      }
+    }
+
+    pool.forEach((tile) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "choice-btn";
-      b.textContent = opt.text;
+      b.className = "phrase-tile";
+      b.textContent = tile.text;
+      b.dataset.id = tile.id;
       b.addEventListener("click", () => {
-        if (locked) return;
-        const correct = opt.correct === true || i === config.correctIndex;
-        if (correct) {
-          locked = true;
-          opts.querySelectorAll("button").forEach((x) => {
-            x.disabled = true;
-          });
-          b.classList.add("chosen-right");
-          toast(config.successMessage || "The facts lock. The rite is known.");
-          onSolve({ puzzle: "loreDeduction" });
-        } else {
-          toast(
-            opt.wrong ||
-              "That answers one scrap of lore, not the weave of all three. Read again."
-          );
-        }
+        if (locked || b.disabled) return;
+        if (assembled.length >= answer.length) return;
+        assembled.push(tile.text);
+        b.disabled = true;
+        b.classList.add("used");
+        redraw();
+        tryCommit();
       });
-      opts.appendChild(b);
+      buttons[tile.id] = b;
+      tray.appendChild(b);
     });
-    board.appendChild(opts);
-    board.appendChild(
-      el(
-        "p",
-        "puzzle-status",
-        config.status || "Wrong answers often fit a single fact. The mound wants the weave."
-      )
+    board.appendChild(tray);
+
+    const actions = el("div", "puzzle-actions");
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "ghost-btn";
+    clear.textContent = "Clear Speech";
+    clear.addEventListener("click", () => {
+      if (locked) return;
+      assembled.length = 0;
+      redraw();
+      Object.values(buttons).forEach((b) => {
+        b.disabled = false;
+        b.classList.remove("used");
+      });
+      status.textContent = config.status || "Tap tiles in speaking order.";
+    });
+    actions.appendChild(clear);
+    board.appendChild(actions);
+    board.appendChild(status);
+    container.appendChild(board);
+  }
+
+  function renderLoreDeduction(container, config, onSolve) {
+    // Retired: multiple-choice was not a puzzle. Prefer phrase build when words exist.
+    if (config.words && config.words.length) {
+      renderPhraseBuild(container, config, onSolve);
+      return;
+    }
+    const board = boardShell(
+      config,
+      "Retired Rite",
+      "This multiple-choice board is withdrawn. The tale continues."
     );
     container.appendChild(board);
+    toast("This old multiple-choice board is gone.");
+    onSolve({ puzzle: "loreDeduction", skipped: true });
   }
 
   function ritualPieceMarkup(piece) {
@@ -1085,13 +1150,14 @@
         oghamCipher: renderOghamCipher,
         constraintLogic: renderConstraintLogic,
         knotPath: renderKnotPath,
+        phraseBuild: renderPhraseBuild,
         loreDeduction: renderLoreDeduction,
         ritualAssembly: renderRitualAssembly,
         // Dead shallow types redirect to stronger engines
         knotLabyrinth: renderKnotPath,
         stoneMemory: renderConstraintLogic,
-        riddleGate: renderLoreDeduction,
-        riddle: renderLoreDeduction,
+        riddleGate: renderPhraseBuild,
+        riddle: renderPhraseBuild,
         oghamMatch: renderOghamCipher,
         runeSequence: renderKnotPath,
         milkOffering: renderRitualAssembly,
