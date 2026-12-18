@@ -293,17 +293,22 @@ body {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     column-gap: clamp(1.5rem, 3vw, 2.75rem);
-    align-items: start;
+    align-items: stretch;
   }
 
   .scene:not(.scene-is-hero) > .illum-panel {
     position: sticky;
     top: 1rem;
+    align-self: start;
     margin-bottom: 0;
   }
 
-  .scene-is-hero > .illum-panel {
-    max-width: none;
+  /* Portrait hero panels must not become a 1600px scroll wall at wide stage */
+  .scene-is-hero .illum-frame img {
+    max-height: min(68vh, 640px);
+    width: 100%;
+    object-fit: cover;
+    object-position: center 18%;
   }
 }
 
