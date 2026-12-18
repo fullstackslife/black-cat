@@ -1,49 +1,42 @@
 /**
  * Insular / pre-Christian illuminated page composer.
- * Prefers krea-3 raster illuminations; SVG kept as fallback.
+ * Raster WebP illuminations only (krea-3) — no SVG hero art.
  * Pigments: orpiment gold, vermillion, malachite, lapis, peat-ink.
  */
 (function () {
   const ILLUMINATIONS = {
     sovereign: {
-      raster: "assets/illuminations/cait-sith-sovereign.webp",
-      vector: "assets/illuminations/cait-sith-sovereign.svg",
+      src: "assets/illuminations/cait-sith-sovereign.webp",
       w: 880,
       h: 1168,
     },
     mound: {
-      raster: "assets/illuminations/mound-threshold.webp",
-      vector: "assets/illuminations/mound-threshold.svg",
+      src: "assets/illuminations/mound-threshold.webp",
       w: 1360,
       h: 768,
     },
     procession: {
-      raster: "assets/illuminations/king-of-cats-procession.webp",
-      vector: "assets/illuminations/king-of-cats-procession.svg",
+      src: "assets/illuminations/king-of-cats-procession.webp",
       w: 1360,
       h: 768,
     },
     samhain: {
-      raster: "assets/illuminations/samhain-saucer.webp",
-      vector: "assets/illuminations/samhain-saucer.svg",
+      src: "assets/illuminations/samhain-saucer.webp",
       w: 1360,
       h: 768,
     },
     wake: {
-      raster: "assets/illuminations/wake-vigil.webp",
-      vector: "assets/illuminations/wake-vigil.svg",
+      src: "assets/illuminations/wake-vigil.webp",
       w: 1360,
       h: 768,
     },
     irusan: {
-      raster: "assets/illuminations/irusan-clonmacnoise.webp",
-      vector: "assets/illuminations/irusan-clonmacnoise.svg",
+      src: "assets/illuminations/irusan-clonmacnoise.webp",
       w: 1360,
       h: 768,
     },
     ogham: {
-      raster: "assets/illuminations/ogham-grove.webp",
-      vector: "assets/illuminations/ogham-grove.svg",
+      src: "assets/illuminations/ogham-grove.webp",
       w: 1360,
       h: 768,
     },
@@ -75,10 +68,7 @@
           <span class="illum-corner tr"></span>
           <span class="illum-corner bl"></span>
           <span class="illum-corner br"></span>
-          <picture>
-            <source srcset="${entry.raster}" type="image/webp" />
-            <img src="${entry.vector}" alt="${label}" width="${w}" height="${h}" loading="eager" decoding="async" />
-          </picture>
+          <img src="${entry.src}" alt="${label}" width="${w}" height="${h}" loading="eager" decoding="async" />
         </div>
         ${KNOT_BORDER}
       </figure>`;

@@ -31,7 +31,7 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Art
 
-Scene panels are rich Insular / Book of Kells–style illuminations (krea-3 raster WebP) — vermillion, orpiment gold, malachite, lapis, peat-ink, zoomorphic Cait Sìth, knot borders, and Ogham pillars. Lightweight SVG fallbacks ship alongside for older browsers.
+Scene panels are rich Insular / Book of Kells–style raster illuminations (krea-3 WebP) — vermillion, orpiment gold, malachite, lapis, peat-ink, clear dog-sized black Cait Sìth with white breast-spot, knot borders, and Ogham pillars. Hero art is WebP only.
 
 ## Deploy (GitHub Actions)
 
