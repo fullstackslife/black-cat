@@ -797,7 +797,12 @@ body {
   box-shadow: 0 0 12px rgba(232, 197, 106, 0.5);
 }
 
-/* Ritual drag-drop */
+/* Ritual on-art: manuscript tokens + precise illumination hotspots */
+.ritual-board--on-art {
+  margin-top: 1rem;
+  padding: 1rem 1.15rem 1.25rem;
+}
+
 .ritual-tray,
 .ritual-altar {
   display: flex;
@@ -806,29 +811,189 @@ body {
   margin-bottom: 0.85rem;
 }
 
-.ritual-piece {
+.ritual-tray {
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.ritual-piece,
+.ritual-token {
   font-family: var(--font-rune);
-  font-size: 0.85rem;
-  letter-spacing: 0.04em;
-  padding: 0.65rem 0.9rem;
-  background: rgba(13, 42, 31, 0.7);
-  border: 1px solid rgba(232, 197, 106, 0.45);
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  padding: 0.45rem 0.7rem 0.55rem;
+  min-width: 4.5rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
   color: var(--gold);
   cursor: grab;
-  transition: background 0.15s, transform 0.15s;
+  border: 1px solid rgba(232, 197, 106, 0.65);
+  background:
+    linear-gradient(165deg, rgba(139, 46, 46, 0.35), rgba(26, 21, 16, 0.92) 55%),
+    rgba(13, 42, 31, 0.85);
+  box-shadow:
+    inset 0 0 0 1px rgba(232, 197, 106, 0.2),
+    0 1px 0 rgba(201, 137, 58, 0.35);
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.ritual-token-mark {
+  font-family: var(--font-rune);
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #f0d878;
+  text-shadow: 0 0 8px rgba(139, 46, 46, 0.45);
+}
+
+.ritual-token-mark--sigil {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 197, 106, 0.7);
+  background: radial-gradient(circle at 35% 30%, #f4f0e6, #c9893a 70%);
+}
+
+.ritual-token-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream-ink);
 }
 
 .ritual-piece:hover,
 .ritual-piece:focus-visible,
-.ritual-piece.selected {
-  background: rgba(201, 137, 58, 0.3);
+.ritual-piece.selected,
+.ritual-token:hover,
+.ritual-token:focus-visible,
+.ritual-token.selected {
+  background:
+    linear-gradient(165deg, rgba(139, 46, 46, 0.5), rgba(40, 28, 16, 0.95) 55%);
+  box-shadow:
+    inset 0 0 0 1px rgba(232, 197, 106, 0.45),
+    0 0 12px rgba(232, 197, 106, 0.35);
+  transform: translateY(-2px);
   outline: none;
 }
 
-.ritual-piece.dragging {
-  opacity: 0.55;
+.ritual-piece.dragging,
+.ritual-token.dragging {
+  opacity: 0.5;
 }
 
+/* Hotspots painted onto the scene illumination */
+.ritual-art-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.ritual-art-stage > img,
+.ritual-art-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  vertical-align: middle;
+}
+
+.ritual-art-stage--embedded {
+  margin: 0 0 0.85rem;
+  border: 1px solid rgba(232, 197, 106, 0.4);
+  background: #0a100e;
+  overflow: hidden;
+}
+
+.ritual-hotspot {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 1px;
+  background: rgba(232, 197, 106, 0.04);
+  box-shadow:
+    inset 1px 1px 0 rgba(232, 197, 106, 0.55),
+    inset -1px -1px 0 rgba(139, 46, 46, 0.4);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  animation: ritual-hotspot-breathe 2.8s ease-in-out infinite;
+}
+
+.ritual-hotspot-glyph {
+  font-family: var(--font-rune);
+  font-size: clamp(0.65rem, 1.4vw, 0.9rem);
+  line-height: 1;
+  color: rgba(240, 216, 120, 0.85);
+  margin-top: 0.15rem;
+  text-shadow: 0 1px 2px rgba(8, 6, 4, 0.85);
+  pointer-events: none;
+}
+
+.ritual-hotspot:hover,
+.ritual-hotspot:focus-visible,
+.ritual-hotspot.drag-over {
+  border-color: var(--gold);
+  background: rgba(232, 197, 106, 0.16);
+  box-shadow: 0 0 10px rgba(232, 197, 106, 0.35);
+  outline: none;
+  animation: none;
+}
+
+.ritual-hotspot.ritual-miss {
+  border-color: var(--blood-rowan);
+  background: rgba(139, 46, 46, 0.28);
+  animation: ritual-miss-flash 0.45s ease;
+}
+
+.ritual-hotspot.filled {
+  border-style: solid;
+  border-color: rgba(240, 216, 120, 0.85);
+  background: rgba(61, 139, 110, 0.28);
+  box-shadow: 0 0 14px rgba(232, 197, 106, 0.4);
+  animation: none;
+  cursor: default;
+}
+
+.ritual-hotspot.filled .ritual-placed {
+  font-family: var(--font-rune);
+  font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+  color: var(--gold);
+  text-shadow: 0 1px 3px rgba(8, 6, 4, 0.9);
+  align-self: center;
+}
+
+@keyframes ritual-hotspot-breathe {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px rgba(139, 46, 46, 0.2);
+    background: rgba(232, 197, 106, 0.05);
+  }
+  50% {
+    box-shadow: inset 0 0 0 1px rgba(232, 197, 106, 0.45);
+    background: rgba(232, 197, 106, 0.12);
+  }
+}
+
+@keyframes ritual-miss-flash {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-2px);
+  }
+  60% {
+    transform: translateX(2px);
+  }
+}
+
+/* Legacy abstract altar (configs without hotspot rects) */
 .ritual-slot {
   flex: 1 1 140px;
   min-height: 5.5rem;

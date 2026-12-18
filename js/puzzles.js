@@ -393,8 +393,21 @@
     container.appendChild(board);
   }
 
+  function ritualPieceMarkup(piece) {
+    const mark = piece.mark || piece.glyph || "";
+    const markHtml = mark
+      ? `<span class="ritual-token-mark" aria-hidden="true">${mark}</span>`
+      : `<span class="ritual-token-mark ritual-token-mark--sigil" aria-hidden="true"></span>`;
+    return `${markHtml}<span class="ritual-token-label">${piece.label}</span>`;
+  }
+
+  function requiredRitualSlots(slots) {
+    return slots.filter((slot) => slot.accepts && slot.accepts !== "__none__");
+  }
+
   /**
-   * Ritual assembly: ordered drag-and-drop (Samhain milk, wake distractions, etc.).
+   * Ritual assembly: place manuscript tokens on illuminated hotspots
+   * (Samhain milk at the hawthorn threshold, Late Wake watches, etc.).
    */
   function renderRitualAssembly(container, config, onSolve) {
     const board = boardShell(
@@ -402,6 +415,7 @@
       "Rite of Assembly",
       "Set each offering in its rightful place, in the order the old night demands."
     );
+    board.classList.add("ritual-board");
 
     const slots = (config.slots || []).slice();
     const pieces = shuffle((config.pieces || []).slice());
@@ -411,53 +425,41 @@
       return;
     }
 
+    const onArt = Boolean(config.onArt) || slots.some((s) => s.rect);
     const tray = el("div", "ritual-tray");
-    const altar = el("div", "ritual-altar");
-
     const placed = {};
     let dragId = null;
-
-    slots.forEach((slot) => {
-      const s = el("div", "ritual-slot");
-      s.dataset.slot = slot.id;
-      s.innerHTML = `<span class="ritual-slot-label">${slot.label}</span>`;
-      s.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        s.classList.add("drag-over");
-      });
-      s.addEventListener("dragleave", () => s.classList.remove("drag-over"));
-      s.addEventListener("drop", (e) => {
-        e.preventDefault();
-        s.classList.remove("drag-over");
-        const id = e.dataTransfer.getData("text/piece") || dragId;
-        tryPlace(id, slot, s);
-      });
-      // Pointer fallback: tap slot after selecting a piece
-      s.addEventListener("click", () => {
-        if (dragId) tryPlace(dragId, slot, s);
-      });
-      altar.appendChild(s);
-    });
+    let solved = false;
+    const slotEls = {};
 
     function checkSolved() {
-      const ok = slots.every((slot) => placed[slot.id] === slot.accepts);
+      if (solved) return;
+      const required = requiredRitualSlots(slots);
+      const ok = required.every((slot) => placed[slot.id] === slot.accepts);
       if (!ok) return;
+      solved = true;
       toast(config.successMessage || "The rite is sealed. The Sidhe take notice.");
       onSolve({ puzzle: "ritualAssembly" });
     }
 
     function tryPlace(pieceId, slot, slotEl) {
-      if (!pieceId || slotEl.classList.contains("filled")) return;
+      if (!pieceId || !slotEl || slotEl.classList.contains("filled") || solved) return;
       if (pieceId !== slot.accepts) {
         toast(slot.reject || "That gift belongs elsewhere in the night.");
+        slotEl.classList.add("ritual-miss");
+        window.setTimeout(() => slotEl.classList.remove("ritual-miss"), 450);
         return;
       }
-      // Enforce optional order: only fill if prior slots filled
       if (config.enforceOrder) {
         const idx = slots.findIndex((s) => s.id === slot.id);
         for (let i = 0; i < idx; i++) {
-          if (!placed[slots[i].id]) {
-            toast("The wake asks for patience. Finish the earlier step first.");
+          const prior = slots[i];
+          if (!prior.accepts || prior.accepts === "__none__") continue;
+          if (!placed[prior.id]) {
+            toast(
+              config.orderMessage ||
+                "The wake asks for patience. Finish the earlier step first."
+            );
             return;
           }
         }
@@ -465,23 +467,110 @@
       placed[slot.id] = pieceId;
       slotEl.classList.add("filled");
       const pieceBtn = tray.querySelector(`[data-piece="${pieceId}"]`);
-      if (pieceBtn) {
-        slotEl.appendChild(el("div", "ritual-placed", pieceBtn.textContent));
-        pieceBtn.remove();
-      }
+      const label = pieceBtn
+        ? pieceBtn.querySelector(".ritual-token-label")?.textContent || pieceBtn.textContent
+        : pieceId;
+      const resting = el("div", "ritual-placed", label);
+      slotEl.appendChild(resting);
+      if (pieceBtn) pieceBtn.remove();
       dragId = null;
       tray.querySelectorAll(".ritual-piece").forEach((p) => p.classList.remove("selected"));
+      toast(slot.acceptMessage || config.placeMessage || "The offering settles.");
       checkSolved();
+    }
+
+    function wireSlot(slotEl, slot) {
+      slotEls[slot.id] = slotEl;
+      slotEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        slotEl.classList.add("drag-over");
+      });
+      slotEl.addEventListener("dragleave", () => slotEl.classList.remove("drag-over"));
+      slotEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        slotEl.classList.remove("drag-over");
+        const id = e.dataTransfer.getData("text/piece") || dragId;
+        tryPlace(id, slot, slotEl);
+      });
+      slotEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (dragId) tryPlace(dragId, slot, slotEl);
+      });
+    }
+
+    function buildHotspot(slot) {
+      const rect = slot.rect || { left: 40, top: 40, width: 12, height: 12 };
+      const s = el("button", "ritual-hotspot");
+      s.type = "button";
+      s.dataset.slot = slot.id;
+      s.style.left = rect.left + "%";
+      s.style.top = rect.top + "%";
+      s.style.width = rect.width + "%";
+      s.style.height = rect.height + "%";
+      s.setAttribute("aria-label", slot.title || slot.label || slot.id);
+      s.innerHTML = `<span class="ritual-hotspot-glyph">${slot.label || ""}</span>`;
+      if (slot.title) s.title = slot.title;
+      wireSlot(s, slot);
+      return s;
+    }
+
+    function mountOnSceneArt() {
+      const scene = container.closest(".scene");
+      if (!scene) return false;
+      const frame = scene.querySelector(".illum-frame");
+      const img = frame && frame.querySelector("img");
+      if (!frame || !img) return false;
+
+      let stage = frame.querySelector(".ritual-art-stage");
+      if (!stage) {
+        stage = el("div", "ritual-art-stage");
+        img.replaceWith(stage);
+        stage.appendChild(img);
+      } else {
+        stage.querySelectorAll(".ritual-hotspot").forEach((n) => n.remove());
+      }
+
+      slots.forEach((slot) => {
+        if (!slot.rect) return;
+        stage.appendChild(buildHotspot(slot));
+      });
+      scene.classList.add("scene-ritual-live");
+      return true;
+    }
+
+    function mountEmbeddedArt() {
+      const imgMeta = resolveImage(config);
+      const field = el("div", "ritual-art-stage ritual-art-stage--embedded");
+      field.setAttribute("role", "img");
+      field.setAttribute(
+        "aria-label",
+        config.ariaLabel || "Illuminated rite. Place offerings on marked places."
+      );
+      const img = document.createElement("img");
+      img.className = "ritual-art-img";
+      img.src = imgMeta.src;
+      img.alt = "";
+      img.width = imgMeta.w || 1360;
+      img.height = imgMeta.h || 768;
+      img.draggable = false;
+      field.appendChild(img);
+      slots.forEach((slot) => {
+        if (!slot.rect) return;
+        field.appendChild(buildHotspot(slot));
+      });
+      board.appendChild(field);
+      return true;
     }
 
     pieces.forEach((p) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "ritual-piece";
+      b.className = "ritual-piece ritual-token";
       b.draggable = true;
       b.dataset.piece = p.id;
-      b.textContent = p.label;
-      b.title = p.hint || "";
+      b.innerHTML = ritualPieceMarkup(p);
+      b.title = p.hint || p.label;
       b.addEventListener("dragstart", (e) => {
         dragId = p.id;
         e.dataTransfer.setData("text/piece", p.id);
@@ -493,12 +582,43 @@
         tray.querySelectorAll(".ritual-piece").forEach((x) => x.classList.remove("selected"));
         b.classList.add("selected");
         dragId = p.id;
+        toast(p.hint || "Now set it on the marked place in the illumination.");
       });
       tray.appendChild(b);
     });
 
     board.appendChild(el("p", "rune-prompt", config.trayLabel || "Offerings"));
     board.appendChild(tray);
+
+    if (onArt) {
+      board.classList.add("ritual-board--on-art");
+      board.appendChild(
+        el(
+          "p",
+          "puzzle-status",
+          config.status ||
+            "Drag a token onto a marked place in the painting, or tap the token then the place."
+        )
+      );
+      container.appendChild(board);
+
+      // Scene art is attached after this render returns; mount on the next task.
+      queueMicrotask(() => {
+        if (!mountOnSceneArt()) mountEmbeddedArt();
+        if (config.introToast) toast(config.introToast);
+      });
+      return;
+    }
+
+    // Fallback: abstract altar (legacy configs without hotspot rects)
+    const altar = el("div", "ritual-altar");
+    slots.forEach((slot) => {
+      const s = el("div", "ritual-slot");
+      s.dataset.slot = slot.id;
+      s.innerHTML = `<span class="ritual-slot-label">${slot.label}</span>`;
+      wireSlot(s, slot);
+      altar.appendChild(s);
+    });
     board.appendChild(el("p", "rune-prompt", config.altarLabel || "Sacred places"));
     board.appendChild(altar);
     board.appendChild(
