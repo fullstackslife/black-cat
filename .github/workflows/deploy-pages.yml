@@ -29,6 +29,16 @@ jobs:
           mkdir -p _site
           cp index.html _site/
           cp -r css js assets _site/
+          # Bust browser caches so puzzle/story JS cannot stick on an old deploy.
+          V="${GITHUB_SHA}"
+          sed -i \
+            -e "s|href=\"css/styles.css\"|href=\"css/styles.css?v=${V}\"|" \
+            -e "s|src=\"js/lore.js\"|src=\"js/lore.js?v=${V}\"|" \
+            -e "s|src=\"js/art.js\"|src=\"js/art.js?v=${V}\"|" \
+            -e "s|src=\"js/puzzles.js\"|src=\"js/puzzles.js?v=${V}\"|" \
+            -e "s|src=\"js/story.js\"|src=\"js/story.js?v=${V}\"|" \
+            -e "s|src=\"js/game.js\"|src=\"js/game.js?v=${V}\"|" \
+            _site/index.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
