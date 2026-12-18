@@ -1,5 +1,5 @@
 /**
- * Cait Sìth adventure engine — scenes, puzzles, journal, persistence.
+ * Cait Sìth adventure engine: scenes, puzzles, journal, persistence.
  */
 (function () {
   const STORAGE_KEY = "cait-sith-save-v1";
@@ -149,7 +149,7 @@
       const wrap = document.createElement("div");
       wrap.innerHTML = window.CaitArt.panel(
         node.art,
-        node.title + " — illuminated manuscript panel"
+        node.title + ": illuminated manuscript panel"
       );
       scene.appendChild(wrap.firstElementChild);
     }

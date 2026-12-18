@@ -1,6 +1,6 @@
-# Cait Sìth — King of the Fairies
+# Cait Sìth: King of the Fairies
 
-A folklore choose-your-own-adventure steeped in Irish and Scottish Gaelic tradition. Play as a wanderer who meets **Cait Sìth** (Cat Sìth / Cat Sí) — the spectral black fairy cat with the white breast-spot — through illuminated story boards, Ogham puzzles, and rites of Samhain and the Late Wake.
+A folklore choose-your-own-adventure steeped in Irish and Scottish Gaelic tradition. Play as a wanderer who meets **Cait Sìth** (Cat Sìth / Cat Sí), the spectral black fairy cat with the white breast-spot, through illuminated story boards, Ogham puzzles, and rites of Samhain and the Late Wake.
 
 ## Play
 
@@ -16,11 +16,11 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Paths in the tale
 
-- **King of the Cats** — the nine-cat funeral, Tom Tildrum & Tim Toldrum
-- **Irusan** — the Irish king of cats, Seanchan the poet, Clonmacnoise
-- **Fèill Fhadalach** — the Late Wake and soul-guarding riddles
-- **Samhain** — milk offerings, hawthorn thresholds, nine lives
-- **Ogham grove** — tree-letters (Beith, Luis, Duir, Coll, Uath…)
+- **King of the Cats**: the nine-cat funeral, Tom Tildrum & Tim Toldrum
+- **Irusan**: the Irish king of cats, Seanchan the poet, Clonmacnoise
+- **Fèill Fhadalach**: the Late Wake and soul-guarding riddles
+- **Samhain**: milk offerings, hawthorn thresholds, nine lives
+- **Ogham grove**: tree-letters (Beith, Luis, Duir, Coll, Uath…)
 
 ## Puzzles
 
@@ -31,7 +31,7 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Art
 
-Scene panels are rich Insular / Book of Kells–style raster illuminations (krea-3 WebP) — vermillion, orpiment gold, malachite, lapis, peat-ink, clear dog-sized black Cait Sìth with white breast-spot, knot borders, and Ogham pillars. Hero art is WebP only.
+Scene panels are rich Insular / Book of Kells-style raster illuminations (krea-3 WebP): vermillion, orpiment gold, malachite, lapis, peat-ink, clear dog-sized black Cait Sìth with white breast-spot, knot borders, and Ogham pillars. Hero art is WebP only.
 
 ## Deploy (GitHub Actions)
 
