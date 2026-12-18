@@ -59,29 +59,61 @@
     return { src: "assets/illuminations/mound-threshold.webp", w: 1360, h: 768 };
   }
 
-  function pctHit(evt, host, rect) {
+  function clickPct(evt, host) {
     const box = host.getBoundingClientRect();
-    if (!box.width || !box.height) return false;
-    const x = ((evt.clientX - box.left) / box.width) * 100;
-    const y = ((evt.clientY - box.top) / box.height) * 100;
+    if (!box.width || !box.height) return null;
+    return {
+      x: ((evt.clientX - box.left) / box.width) * 100,
+      y: ((evt.clientY - box.top) / box.height) * 100,
+    };
+  }
+
+  function pctHitRect(evt, host, rect) {
+    const p = clickPct(evt, host);
+    if (!p) return false;
     return (
-      x >= rect.left &&
-      x <= rect.left + rect.width &&
-      y >= rect.top &&
-      y <= rect.top + rect.height
+      p.x >= rect.left &&
+      p.x <= rect.left + rect.width &&
+      p.y >= rect.top &&
+      p.y <= rect.top + rect.height
     );
+  }
+
+  /** Normalize target to center + radius (% of board width). Accepts legacy left/top/width/height. */
+  function normalizeSpot(target) {
+    const t = target || {};
+    if (t.cx != null && t.cy != null) {
+      return { cx: t.cx, cy: t.cy, r: t.r != null ? t.r : 2.2 };
+    }
+    const w = t.width != null ? t.width : 6;
+    const h = t.height != null ? t.height : 12;
+    return {
+      cx: (t.left != null ? t.left : 46) + w / 2,
+      cy: (t.top != null ? t.top : 52) + h / 2,
+      r: t.r != null ? t.r : Math.max(2, Math.min(w, h) / 2),
+    };
+  }
+
+  function pctHitSpot(evt, host, spot) {
+    const p = clickPct(evt, host);
+    if (!p) return false;
+    const box = host.getBoundingClientRect();
+    // Circular hit in %-of-width space so tall boards don't stretch the target into a giant oval.
+    const dx = p.x - spot.cx;
+    const dy = ((p.y - spot.cy) * box.height) / box.width;
+    return dx * dx + dy * dy <= spot.r * spot.r;
   }
 
   /**
    * Hidden Cat-sìth on an illuminated WebP search board.
-   * Tight hotspot on white breast-spot / head only (~3–8% width).
-   * Wrong clicks never succeed; optional blessing buys one directional whisper.
+   * Hit area is a tiny circle on the white breast-spot only (not a doorway-sized box).
+   * Visual marker is a fixed-size pinpoint, separate from hit testing.
    */
   function renderHiddenCat(container, config, onSolve) {
     const board = boardShell(
       config,
       "Seek the Cat-sìth",
-      "Study the illuminated board. The white breast-spot marks the fairy sovereign among shadow and knot."
+      "Study the illuminated board. Tap only the white breast-spot on the peat-black sovereign."
     );
 
     const imgMeta = resolveImage(config);
@@ -89,7 +121,7 @@
     field.setAttribute("role", "img");
     field.setAttribute(
       "aria-label",
-      config.ariaLabel || "Illuminated search board. Click where the fairy cat hides."
+      config.ariaLabel || "Illuminated search board. Click the white breast-spot on the fairy cat."
     );
 
     const img = document.createElement("img");
@@ -101,18 +133,16 @@
     img.draggable = false;
     field.appendChild(img);
 
-    // Default is intentionally small; story configs should override with pixel-aligned boxes.
-    const target = config.target || { left: 46, top: 52, width: 6, height: 12 };
+    const spot = normalizeSpot(config.target);
     const misses = config.misses || [];
     const missFallback =
       config.missLore ||
-      "Empty foliage. The Sidhe keep their hush — seek peat-black fur and the white mark upon the breast.";
+      "Empty foliage. The Sidhe keep their hush: seek peat-black fur and the white mark upon the breast.";
 
+    // Visual only: small fixed pinpoint centered on the spot (never a % of the whole painting).
     const marker = el("div", "search-hotspot");
-    marker.style.left = target.left + "%";
-    marker.style.top = target.top + "%";
-    marker.style.width = target.width + "%";
-    marker.style.height = target.height + "%";
+    marker.style.left = spot.cx + "%";
+    marker.style.top = spot.cy + "%";
     marker.setAttribute("aria-hidden", "true");
     field.appendChild(marker);
 
@@ -121,7 +151,7 @@
 
     field.addEventListener("click", (evt) => {
       if (solved) return;
-      if (pctHit(evt, field, target)) {
+      if (pctHitSpot(evt, field, spot)) {
         solved = true;
         marker.classList.remove("hinted");
         marker.classList.add("found");
@@ -131,7 +161,7 @@
       }
       let lore = missFallback;
       for (let i = 0; i < misses.length; i++) {
-        if (pctHit(evt, field, misses[i])) {
+        if (pctHitRect(evt, field, misses[i])) {
           lore = misses[i].lore || lore;
           break;
         }
@@ -144,7 +174,7 @@
     const tools = el("div", "search-tools");
     const hintBtn = el("button", "search-hint-btn", "Spend a blessing for a whisper");
     hintBtn.type = "button";
-    hintBtn.title = "Costs 1 blessing. Briefly marks the true region.";
+    hintBtn.title = "Costs 1 blessing. Briefly marks the true white-spot.";
     hintBtn.addEventListener("click", () => {
       if (solved || hintUsed) return;
       const game = window.CaitGame;
@@ -162,8 +192,8 @@
       }
       if (typeof game.save === "function") game.save();
       marker.classList.add("hinted");
-      const cx = Math.round(target.left + target.width / 2);
-      const cy = Math.round(target.top + target.height / 2);
+      const cx = Math.round(spot.cx);
+      const cy = Math.round(spot.cy);
       const region =
         cx < 33 ? "toward the left of the board" : cx > 66 ? "toward the right of the board" : "near the heart of the board";
       const heightHint = cy < 40 ? "higher up" : cy > 70 ? "lower down" : "at mid-height";

@@ -36,48 +36,35 @@ window.CAIT_STORY = {
     puzzle: {
       type: "hiddenCat",
       title: "Find the Hidden Cat-sìth",
-      hint: "On the illuminated mound panel, seek the peat-black sovereign with the white breast-spot among the standing stones — a small mark, not the whole hillside.",
-      image: "mound",
-      imageSrc: "assets/illuminations/search-mound.webp",
-      // Calibrated to head + white breast-spot on the right-hand stone (not the doorway).
-      target: { left: 70, top: 48, width: 6, height: 14 },
+      hint: "Many black cats haunt this illuminated hillside. Only the sovereign bears the white breast-spot. Tap that small mark alone, not a doorway or a whole hill.",
+      image: "hiddenBoard",
+      imageSrc: "assets/illuminations/hidden-cat-board.webp",
+      // Pixel-calibrated to the white breast-spot only (tiny circle, not a slab).
+      target: { cx: 58.8, cy: 74.5, r: 2.2 },
       foundMessage: "Gold eyes open in the gloaming. The Cat-sìth regards you.",
-      hintMessage: "A Sidhe whisper: look among the right-hand standing stones — peat-black fur, white spot on the breast.",
+      hintMessage: "A Sidhe whisper: lower centre-right, a peat-black sit with a pale flame on the chest.",
+      status: "Wrong clicks never open the path. Only the white breast-spot counts.",
       misses: [
         {
-          left: 4,
-          top: 35,
-          width: 18,
-          height: 45,
-          lore: "Ogham teeth on cold stone. The tree-letters wait, but the king is not among them.",
-        },
-        {
-          left: 78,
-          top: 35,
-          width: 14,
-          height: 45,
-          lore: "More standing stones and berry-thorn. Look slightly left — a white mark on a black breast.",
-        },
-        {
           left: 8,
-          top: 5,
-          width: 25,
-          height: 25,
-          lore: "A crescent over the hawthorn. Fair omen, yet not the fairy cat.",
-        },
-        {
-          left: 30,
-          top: 30,
+          top: 20,
           width: 28,
-          height: 42,
-          lore: "The mound's arch breathes warm. Empty threshold — the sovereign sits among the stones to the right.",
+          height: 40,
+          lore: "A hillside door. Empty threshold. The sovereign's mark is a white spot on black fur.",
         },
         {
-          left: 10,
-          top: 70,
-          width: 50,
-          height: 22,
-          lore: "Knotwork beasts writhe in the grass. Fair camouflage, wrong quarry.",
+          left: 55,
+          top: 15,
+          width: 30,
+          height: 35,
+          lore: "Cottages and standing stones. Look lower for the pale mark upon a breast.",
+        },
+        {
+          left: 20,
+          top: 55,
+          width: 25,
+          height: 30,
+          lore: "Shadow-cats in the reeds. Close, but without the white breast-spot they are not king.",
         },
       ],
       next: "mound_found",
@@ -157,10 +144,10 @@ window.CAIT_STORY = {
       hint: "On the illuminated funeral road, find the herald: the lone peat-black cat with the white breast-spot trailing the red-robed pallbearers — not the coffin itself.",
       image: "procession",
       imageSrc: "assets/illuminations/search-procession.webp",
-      // Calibrated to the black herald at the rear of the line (white breast-spot).
-      target: { left: 61, top: 56, width: 5, height: 16 },
+      // Pixel-calibrated to the herald's white breast-spot only.
+      target: { cx: 39.3, cy: 57.0, r: 2.3 },
       foundMessage: "The herald's eyes lock with yours. The message is yours to carry.",
-      hintMessage: "A Sidhe whisper: the speaker trails the coffin — last in line, black fur, white spot.",
+      hintMessage: "A Sidhe whisper: left of the coffin line, peat-black fur, a pale mark on the breast.",
       misses: [
         {
           left: 38,
@@ -558,10 +545,10 @@ window.CAIT_STORY = {
       hint: "On the Shannon reeds panel, find Irusan: peat-black fur, gold eyes, and the white breast-spot among the marsh — click the mark, not the whole fen.",
       image: "irusan",
       imageSrc: "assets/illuminations/search-irusan.webp",
-      // Calibrated to head + white breast-spot among the reeds (not half the marsh).
-      target: { left: 55, top: 56, width: 7, height: 16 },
+      // Pixel-calibrated to Irusan's white breast-spot only.
+      target: { cx: 58.7, cy: 66.9, r: 2.3 },
       foundMessage: "Irusan rises in fairy measure. The poet clings; the trial begins.",
-      hintMessage: "A Sidhe whisper: among the reeds, just right of centre — gold eyes and a white breast-spot.",
+      hintMessage: "A Sidhe whisper: among the reeds, just right of centre, a pale mark on peat-black fur.",
       misses: [
         {
           left: 72,
