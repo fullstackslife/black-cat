@@ -95,6 +95,53 @@
       .join("");
   }
 
+  let transitioning = false;
+  const REDUCE_MOTION =
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function pathFlavor(nodeId) {
+    const id = String(nodeId || "");
+    if (/samhain|nine_|big_ears|ending_blessed/.test(id)) return "ember";
+    if (/irusan|clonmac|ending_peace/.test(id)) return "river";
+    if (/procession|tildrum|sovereign|wake|ending_guardian/.test(id)) return "highland";
+    if (/ogham|mound|prologue|sidhe/.test(id)) return "mound";
+    return "mound";
+  }
+
+  function ensureVeil() {
+    let veil = document.getElementById("page-veil");
+    if (veil) return veil;
+    veil = document.createElement("div");
+    veil.id = "page-veil";
+    veil.className = "page-veil";
+    veil.setAttribute("aria-hidden", "true");
+    veil.innerHTML =
+      '<div class="page-veil-mist"></div><div class="page-veil-edge"></div><p class="page-veil-mark">᚛</p>';
+    document.body.appendChild(veil);
+    return veil;
+  }
+
+  function runPageTurn(flavor, onMidpoint) {
+    if (REDUCE_MOTION) {
+      onMidpoint();
+      return Promise.resolve();
+    }
+    const veil = ensureVeil();
+    veil.dataset.flavor = flavor || "mound";
+    veil.classList.remove("page-veil--active");
+    // force reflow so the animation restarts
+    void veil.offsetWidth;
+    veil.classList.add("page-veil--active");
+    return new Promise((resolve) => {
+      window.setTimeout(() => onMidpoint(), 300);
+      window.setTimeout(() => {
+        veil.classList.remove("page-veil--active");
+        resolve();
+      }, 780);
+    });
+  }
+
   function go(nodeId, opts) {
     const story = window.CAIT_STORY;
     if (!story || !story[nodeId]) {
@@ -102,16 +149,34 @@
       return;
     }
     const options = opts || {};
-    state.nodeId = nodeId;
-    const node = story[nodeId];
-    if (!options.skipEffects) {
-      unlockLore(node.lore);
-      applyRewards(node.rewards, nodeId);
+    if (transitioning && !options.force) return;
+
+    const applyNode = () => {
+      state.nodeId = nodeId;
+      const node = story[nodeId];
+      if (!options.skipEffects) {
+        unlockLore(node.lore);
+        applyRewards(node.rewards, nodeId);
+      }
+      save();
+      updateHud();
+      renderScene(node, { animateIn: !options.skipEffects && !REDUCE_MOTION });
+      window.scrollTo({ top: 0, behavior: REDUCE_MOTION ? "auto" : "smooth" });
+    };
+
+    if (options.skipEffects || options.instant || REDUCE_MOTION) {
+      applyNode();
+      return;
     }
-    save();
-    updateHud();
-    renderScene(node);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    const root = app();
+    const current = root && root.querySelector(".scene");
+    transitioning = true;
+    if (current) current.classList.add("scene-turn-out");
+
+    runPageTurn(pathFlavor(nodeId), applyNode).finally(() => {
+      transitioning = false;
+    });
   }
 
   function onPuzzleSolve(node, result) {
@@ -136,17 +201,20 @@
     }
   }
 
-  function renderScene(node) {
+  function renderScene(node, renderOpts) {
     const root = app();
     if (!root) return;
     root.innerHTML = "";
 
+    const animateIn = renderOpts && renderOpts.animateIn;
     const scene = document.createElement("article");
     const hasArt = Boolean(node.art && window.CaitArt);
     scene.className =
       "scene" +
       (node.hero ? " scene-is-hero" : "") +
-      (hasArt ? " scene-has-art" : "");
+      (hasArt ? " scene-has-art" : "") +
+      (animateIn ? " scene-turn-in" : "");
+    scene.dataset.path = pathFlavor(state.nodeId);
 
     // Illuminated art panel
     if (hasArt) {
@@ -155,11 +223,13 @@
         node.art,
         node.title + ": illuminated manuscript panel"
       );
-      scene.appendChild(wrap.firstElementChild);
+      const panel = wrap.firstElementChild;
+      if (panel && animateIn) panel.classList.add("reveal-beat");
+      scene.appendChild(panel);
     }
 
     const body = document.createElement("div");
-    body.className = "scene-body manuscript";
+    body.className = "scene-body manuscript" + (animateIn ? " manuscript-reveal" : "");
 
     if (node.kicker) {
       const k = document.createElement("p");
@@ -228,6 +298,7 @@
         li.appendChild(btn);
         ul.appendChild(li);
       });
+      if (animateIn) ul.classList.add("reveal-beat");
       body.appendChild(ul);
     }
 

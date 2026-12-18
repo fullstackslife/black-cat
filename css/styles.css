@@ -98,7 +98,7 @@ body {
 }
 
 .top-bar,
-.stage,
+.book-shell,
 .foot,
 .journal {
   position: relative;
@@ -283,17 +283,239 @@ body {
   font-feature-settings: "kern" 1, "liga" 1;
 }
 
-/* Stage / scenes — near full useful desktop width (kill outer gutters) */
-.stage {
+/* Book shell: choose-your-own-adventure manuscript feel */
+.book-shell {
+  position: relative;
+  z-index: 1;
   max-width: min(var(--stage-max), 98vw);
   width: min(100%, var(--stage-max), 98vw);
-  margin: 0 auto;
-  padding: clamp(1rem, 2.5vw, 2rem) clamp(0.5rem, 1.25vw, 1rem) 4rem;
+  margin: 0 auto 2rem;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 10px;
+  align-items: stretch;
+}
+
+.book-spine {
+  border-radius: 4px 0 0 4px;
+  background:
+    linear-gradient(90deg, #1a1008 0%, #3a2818 40%, #c9893a 55%, #3a2818 70%, #1a1008 100%);
+  box-shadow: inset -2px 0 0 rgba(232, 197, 106, 0.35);
+}
+
+.book-edge {
+  border-radius: 0 3px 3px 0;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      #e8e0d0 0 2px,
+      #d4c8b0 2px 4px,
+      #c9b896 4px 5px
+    );
+  opacity: 0.55;
+}
+
+/* Stage / scenes — near full useful desktop width (kill outer gutters) */
+.stage {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: clamp(1rem, 2.5vw, 2rem) clamp(0.75rem, 1.5vw, 1.25rem) 3rem;
+  background:
+    linear-gradient(180deg, rgba(26, 32, 28, 0.92), rgba(14, 18, 16, 0.96));
+  border-top: 1px solid rgba(232, 197, 106, 0.22);
+  border-bottom: 1px solid rgba(232, 197, 106, 0.22);
+  min-height: 60vh;
+  overflow: hidden;
+  perspective: 1400px;
 }
 
 .scene {
-  animation: scene-in 0.7s ease-out;
   width: 100%;
+  transform-origin: left center;
+}
+
+.scene-turn-in {
+  animation: page-turn-in 0.75s cubic-bezier(0.22, 0.8, 0.28, 1) both;
+}
+
+.scene-turn-out {
+  animation: page-turn-out 0.38s ease-in both;
+  pointer-events: none;
+}
+
+.manuscript-reveal .scene-kicker,
+.manuscript-reveal .scene-title,
+.manuscript-reveal .scene-lead,
+.manuscript-reveal .scene-text > *,
+.manuscript-reveal .puzzle-host,
+.manuscript-reveal .ending-banner,
+.reveal-beat {
+  animation: leaf-rise 0.7s ease-out both;
+}
+
+.manuscript-reveal .scene-kicker { animation-delay: 0.08s; }
+.manuscript-reveal .scene-title { animation-delay: 0.16s; }
+.manuscript-reveal .scene-lead { animation-delay: 0.24s; }
+.manuscript-reveal .scene-text > *:nth-child(1) { animation-delay: 0.3s; }
+.manuscript-reveal .scene-text > *:nth-child(2) { animation-delay: 0.38s; }
+.manuscript-reveal .scene-text > *:nth-child(3) { animation-delay: 0.46s; }
+.manuscript-reveal .scene-text > *:nth-child(n+4) { animation-delay: 0.52s; }
+.manuscript-reveal .puzzle-host { animation-delay: 0.42s; }
+.reveal-beat.illum-panel,
+.scene-turn-in > .illum-panel.reveal-beat { animation-delay: 0.05s; }
+.manuscript-reveal .choices.reveal-beat,
+.choices.reveal-beat { animation-delay: 0.55s; }
+.manuscript-reveal .ending-banner { animation-delay: 0.4s; }
+
+@keyframes page-turn-in {
+  from {
+    opacity: 0;
+    transform: rotateY(-18deg) translateX(4%) scale(0.985);
+    filter: brightness(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: rotateY(0) translateX(0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes page-turn-out {
+  from {
+    opacity: 1;
+    transform: rotateY(0) translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: rotateY(12deg) translateX(-6%);
+  }
+}
+
+@keyframes leaf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Page-turn veil between scenes */
+.page-veil {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.page-veil--active {
+  visibility: visible;
+  animation: veil-cycle 0.82s ease-in-out both;
+}
+
+.page-veil-mist {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 40%, rgba(158, 183, 200, 0.22), transparent 55%),
+    linear-gradient(100deg, rgba(10, 14, 12, 0.15), rgba(10, 14, 12, 0.72) 45%, rgba(10, 14, 12, 0.2));
+}
+
+.page-veil-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 42%;
+  left: -10%;
+  background:
+    linear-gradient(90deg, transparent, rgba(232, 197, 106, 0.35) 40%, rgba(26, 21, 16, 0.85) 70%, transparent);
+  mix-blend-mode: screen;
+}
+
+.page-veil-mark {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  font-family: var(--font-rune);
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  color: var(--gold);
+  text-shadow: 0 0 24px var(--glow-gold);
+  opacity: 0.85;
+}
+
+.page-veil[data-flavor="ember"] .page-veil-mist {
+  background:
+    radial-gradient(ellipse at 60% 50%, rgba(201, 137, 58, 0.28), transparent 50%),
+    linear-gradient(100deg, rgba(20, 10, 8, 0.2), rgba(40, 16, 10, 0.75) 50%, rgba(20, 10, 8, 0.2));
+}
+
+.page-veil[data-flavor="river"] .page-veil-mist {
+  background:
+    radial-gradient(ellipse at 40% 55%, rgba(61, 139, 110, 0.3), transparent 55%),
+    linear-gradient(100deg, rgba(8, 20, 28, 0.2), rgba(12, 36, 48, 0.75) 50%, rgba(8, 20, 28, 0.2));
+}
+
+.page-veil[data-flavor="highland"] .page-veil-mist {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(158, 183, 200, 0.25), transparent 50%),
+    linear-gradient(100deg, rgba(12, 16, 20, 0.25), rgba(18, 28, 36, 0.78) 50%, rgba(12, 16, 20, 0.25));
+}
+
+@keyframes veil-cycle {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.page-veil--active .page-veil-edge {
+  animation: edge-sweep 0.82s ease-in-out both;
+}
+
+@keyframes edge-sweep {
+  from { transform: translateX(-30%); opacity: 0.2; }
+  40% { opacity: 1; }
+  to { transform: translateX(160%); opacity: 0.15; }
+}
+
+@media (max-width: 720px) {
+  .book-shell {
+    grid-template-columns: 8px minmax(0, 1fr) 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-turn-in,
+  .scene-turn-out,
+  .manuscript-reveal .scene-kicker,
+  .manuscript-reveal .scene-title,
+  .manuscript-reveal .scene-lead,
+  .manuscript-reveal .scene-text > *,
+  .manuscript-reveal .puzzle-host,
+  .manuscript-reveal .ending-banner,
+  .reveal-beat,
+  .page-veil--active,
+  .page-veil--active .page-veil-edge {
+    animation: none !important;
+  }
+
+  .page-veil {
+    display: none;
+  }
 }
 
 /* Art always spans the content column — never a small centered card */
@@ -361,11 +583,6 @@ body {
   .scene-is-hero .choices {
     max-width: min(52rem, 100%);
   }
-}
-
-@keyframes scene-in {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 .scene-hero {
