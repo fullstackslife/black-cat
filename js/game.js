@@ -311,7 +311,7 @@
     }
   }
 
-  window.CaitGame = { toast, go, restart, state };
+  window.CaitGame = { toast, go, restart, state, updateHud, save };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

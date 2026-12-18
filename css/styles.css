@@ -543,6 +543,13 @@ body {
   transition: border-color 0.35s, box-shadow 0.35s, background 0.35s;
 }
 
+.search-hotspot.hinted {
+  border-color: rgba(232, 197, 106, 0.55);
+  box-shadow: 0 0 14px rgba(232, 197, 106, 0.45);
+  background: rgba(232, 197, 106, 0.08);
+  animation: hint-pulse 1.2s ease-in-out 3;
+}
+
 .search-hotspot.found {
   border-color: var(--gold);
   box-shadow: 0 0 18px rgba(232, 197, 106, 0.65);
@@ -554,6 +561,45 @@ body {
   0% { transform: scale(1); opacity: 0.4; }
   50% { transform: scale(1.02); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes hint-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.search-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.search-hint-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(232, 197, 106, 0.45);
+  background: rgba(12, 22, 18, 0.85);
+  color: var(--parchment, #e8dcc4);
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.search-hint-btn:hover:not(:disabled) {
+  border-color: var(--gold, #e8c56a);
+  color: var(--gold, #e8c56a);
+}
+
+.search-hint-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .puzzle-status {

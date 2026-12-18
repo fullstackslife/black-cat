@@ -74,7 +74,8 @@
 
   /**
    * Hidden Cat-sìth on an illuminated WebP search board.
-   * Fair hotspot on the fairy cat; wrong clicks yield lore about the region struck.
+   * Tight hotspot on white breast-spot / head only (~3–8% width).
+   * Wrong clicks never succeed; optional blessing buys one directional whisper.
    */
   function renderHiddenCat(container, config, onSolve) {
     const board = boardShell(
@@ -100,11 +101,12 @@
     img.draggable = false;
     field.appendChild(img);
 
-    const target = config.target || { left: 38, top: 42, width: 22, height: 36 };
+    // Default is intentionally small; story configs should override with pixel-aligned boxes.
+    const target = config.target || { left: 46, top: 52, width: 6, height: 12 };
     const misses = config.misses || [];
     const missFallback =
       config.missLore ||
-      "The Sidhe keep their hush. Look for peat-black fur and the white mark upon the breast.";
+      "Empty foliage. The Sidhe keep their hush — seek peat-black fur and the white mark upon the breast.";
 
     const marker = el("div", "search-hotspot");
     marker.style.left = target.left + "%";
@@ -115,10 +117,13 @@
     field.appendChild(marker);
 
     let solved = false;
+    let hintUsed = false;
+
     field.addEventListener("click", (evt) => {
       if (solved) return;
       if (pctHit(evt, field, target)) {
         solved = true;
+        marker.classList.remove("hinted");
         marker.classList.add("found");
         toast(config.foundMessage || "Gold eyes open. The Cat-sìth is found.");
         onSolve({ puzzle: "hiddenCat" });
@@ -135,11 +140,50 @@
     });
 
     board.appendChild(field);
+
+    const tools = el("div", "search-tools");
+    const hintBtn = el("button", "search-hint-btn", "Spend a blessing for a whisper");
+    hintBtn.type = "button";
+    hintBtn.title = "Costs 1 blessing. Briefly marks the true region.";
+    hintBtn.addEventListener("click", () => {
+      if (solved || hintUsed) return;
+      const game = window.CaitGame;
+      const st = game && game.state;
+      if (!st || st.blessings < 1) {
+        toast("No blessing left to spend. Search by eye for the white breast-spot.");
+        return;
+      }
+      st.blessings -= 1;
+      hintUsed = true;
+      if (typeof game.updateHud === "function") game.updateHud();
+      else {
+        const b = document.getElementById("stat-blessings");
+        if (b) b.textContent = String(st.blessings);
+      }
+      if (typeof game.save === "function") game.save();
+      marker.classList.add("hinted");
+      const cx = Math.round(target.left + target.width / 2);
+      const cy = Math.round(target.top + target.height / 2);
+      const region =
+        cx < 33 ? "toward the left of the board" : cx > 66 ? "toward the right of the board" : "near the heart of the board";
+      const heightHint = cy < 40 ? "higher up" : cy > 70 ? "lower down" : "at mid-height";
+      toast(
+        config.hintMessage ||
+          `A Sidhe whisper: look ${region}, ${heightHint} — for peat-black fur and the white spot.`
+      );
+      hintBtn.disabled = true;
+      hintBtn.textContent = "Whisper spent";
+      setTimeout(() => marker.classList.remove("hinted"), 4200);
+    });
+    tools.appendChild(hintBtn);
+    board.appendChild(tools);
+
     board.appendChild(
       el(
         "p",
         "puzzle-status",
-        config.status || "Wrong clicks awaken old lore. A true find needs the white spot."
+        config.status ||
+          "Wrong clicks awaken old lore and never open the path. Only the true white-spot region counts."
       )
     );
     container.appendChild(board);
