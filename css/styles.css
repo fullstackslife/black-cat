@@ -326,21 +326,20 @@ body {
   border-bottom: 1px solid rgba(232, 197, 106, 0.22);
   min-height: 60vh;
   overflow: hidden;
-  perspective: 1400px;
 }
 
 .scene {
   width: 100%;
-  transform-origin: left center;
 }
 
-.scene-turn-in {
-  animation: page-turn-in 0.75s cubic-bezier(0.22, 0.8, 0.28, 1) both;
-}
-
-.scene-turn-out {
-  animation: page-turn-out 0.38s ease-in both;
+/* Horizontal leaf slide: reads clearly on phones (no subtle 3D curl). */
+.scene-slide-out {
+  animation: leaf-slide-out 0.4s ease-in both;
   pointer-events: none;
+}
+
+.scene-slide-in {
+  animation: leaf-slide-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .manuscript-reveal .scene-kicker,
@@ -350,171 +349,184 @@ body {
 .manuscript-reveal .puzzle-host,
 .manuscript-reveal .ending-banner,
 .reveal-beat {
-  animation: leaf-rise 0.7s ease-out both;
+  animation: leaf-rise 0.55s ease-out both;
 }
 
-.manuscript-reveal .scene-kicker { animation-delay: 0.08s; }
-.manuscript-reveal .scene-title { animation-delay: 0.16s; }
-.manuscript-reveal .scene-lead { animation-delay: 0.24s; }
-.manuscript-reveal .scene-text > *:nth-child(1) { animation-delay: 0.3s; }
-.manuscript-reveal .scene-text > *:nth-child(2) { animation-delay: 0.38s; }
-.manuscript-reveal .scene-text > *:nth-child(3) { animation-delay: 0.46s; }
-.manuscript-reveal .scene-text > *:nth-child(n+4) { animation-delay: 0.52s; }
-.manuscript-reveal .puzzle-host { animation-delay: 0.42s; }
-.reveal-beat.illum-panel,
-.scene-turn-in > .illum-panel.reveal-beat { animation-delay: 0.05s; }
-.manuscript-reveal .choices.reveal-beat,
-.choices.reveal-beat { animation-delay: 0.55s; }
+.manuscript-reveal .scene-kicker { animation-delay: 0.12s; }
+.manuscript-reveal .scene-title { animation-delay: 0.2s; }
+.manuscript-reveal .scene-lead { animation-delay: 0.28s; }
+.manuscript-reveal .scene-text > *:nth-child(1) { animation-delay: 0.34s; }
+.manuscript-reveal .scene-text > *:nth-child(2) { animation-delay: 0.42s; }
+.manuscript-reveal .scene-text > *:nth-child(3) { animation-delay: 0.5s; }
+.manuscript-reveal .scene-text > *:nth-child(n+4) { animation-delay: 0.56s; }
+.manuscript-reveal .puzzle-host { animation-delay: 0.4s; }
+.scene-slide-in > .illum-panel.reveal-beat { animation-delay: 0.08s; }
+.choices.reveal-beat { animation-delay: 0.58s; }
 .manuscript-reveal .ending-banner { animation-delay: 0.4s; }
 
-@keyframes page-turn-in {
-  from {
-    opacity: 0;
-    transform: rotateY(-18deg) translateX(4%) scale(0.985);
-    filter: brightness(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: rotateY(0) translateX(0) scale(1);
-    filter: brightness(1);
-  }
+@keyframes leaf-slide-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0.35; transform: translateX(-28%); }
 }
 
-@keyframes page-turn-out {
-  from {
-    opacity: 1;
-    transform: rotateY(0) translateX(0);
-  }
-  to {
-    opacity: 0;
-    transform: rotateY(12deg) translateX(-6%);
-  }
+@keyframes leaf-slide-in {
+  from { opacity: 0; transform: translateX(36%); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes leaf-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Page-turn veil between scenes */
+/*
+ * Full-screen opaque leaf cover. This is the part that must feel obvious on mobile:
+ * sheet slides in, title holds, sheet slides out.
+ */
 .page-veil {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  z-index: 40;
-  opacity: 0;
-  visibility: hidden;
+  z-index: 80;
+  display: none;
 }
 
 .page-veil--active {
-  visibility: visible;
-  animation: veil-cycle 0.82s ease-in-out both;
+  display: block;
+  pointer-events: auto; /* block taps mid-turn on mobile */
 }
 
-.page-veil-mist {
+.page-veil-sheet {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 30% 40%, rgba(158, 183, 200, 0.22), transparent 55%),
-    linear-gradient(100deg, rgba(10, 14, 12, 0.15), rgba(10, 14, 12, 0.72) 45%, rgba(10, 14, 12, 0.2));
+    linear-gradient(165deg, #2a2218 0%, #141c18 45%, #1a1510 100%);
+  border-left: 6px solid var(--gold);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
+  transform: translateX(105%);
 }
 
-.page-veil-edge {
+.page-veil--in .page-veil-sheet {
+  animation: sheet-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.page-veil--hold .page-veil-sheet {
+  transform: translateX(0);
+}
+
+.page-veil--out .page-veil-sheet {
+  animation: sheet-out 0.42s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.page-veil-copy {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 42%;
-  left: -10%;
-  background:
-    linear-gradient(90deg, transparent, rgba(232, 197, 106, 0.35) 40%, rgba(26, 21, 16, 0.85) 70%, transparent);
-  mix-blend-mode: screen;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.5rem;
+  text-align: center;
+  opacity: 0;
+  z-index: 2;
+}
+
+.page-veil--in .page-veil-copy,
+.page-veil--hold .page-veil-copy {
+  animation: copy-in 0.35s ease-out 0.18s forwards;
+}
+
+.page-veil--out .page-veil-copy {
+  animation: copy-out 0.28s ease-in forwards;
 }
 
 .page-veil-mark {
-  position: absolute;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
   margin: 0;
   font-family: var(--font-rune);
-  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  font-size: clamp(2.8rem, 12vw, 4.5rem);
   color: var(--gold);
-  text-shadow: 0 0 24px var(--glow-gold);
-  opacity: 0.85;
+  text-shadow: 0 0 28px var(--glow-gold);
+  line-height: 1;
 }
 
-.page-veil[data-flavor="ember"] .page-veil-mist {
-  background:
-    radial-gradient(ellipse at 60% 50%, rgba(201, 137, 58, 0.28), transparent 50%),
-    linear-gradient(100deg, rgba(20, 10, 8, 0.2), rgba(40, 16, 10, 0.75) 50%, rgba(20, 10, 8, 0.2));
+.page-veil-kicker {
+  margin: 0;
+  font-family: var(--font-rune);
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--moss);
 }
 
-.page-veil[data-flavor="river"] .page-veil-mist {
-  background:
-    radial-gradient(ellipse at 40% 55%, rgba(61, 139, 110, 0.3), transparent 55%),
-    linear-gradient(100deg, rgba(8, 20, 28, 0.2), rgba(12, 36, 48, 0.75) 50%, rgba(8, 20, 28, 0.2));
+.page-veil-title {
+  margin: 0.35rem 0 0;
+  max-width: 16ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 7vw, 2.4rem);
+  line-height: 1.15;
+  color: var(--gold);
 }
 
-.page-veil[data-flavor="highland"] .page-veil-mist {
-  background:
-    radial-gradient(ellipse at 50% 40%, rgba(158, 183, 200, 0.25), transparent 50%),
-    linear-gradient(100deg, rgba(12, 16, 20, 0.25), rgba(18, 28, 36, 0.78) 50%, rgba(12, 16, 20, 0.25));
+.page-veil[data-flavor="ember"] .page-veil-sheet {
+  background: linear-gradient(165deg, #3a1e14 0%, #1a100c 50%, #2a1810 100%);
 }
 
-@keyframes veil-cycle {
-  0% {
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-  55% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
+.page-veil[data-flavor="river"] .page-veil-sheet {
+  background: linear-gradient(165deg, #143028 0%, #0c1818 50%, #102428 100%);
 }
 
-.page-veil--active .page-veil-edge {
-  animation: edge-sweep 0.82s ease-in-out both;
+.page-veil[data-flavor="highland"] .page-veil-sheet {
+  background: linear-gradient(165deg, #1a2430 0%, #101820 50%, #182028 100%);
 }
 
-@keyframes edge-sweep {
-  from { transform: translateX(-30%); opacity: 0.2; }
-  40% { opacity: 1; }
-  to { transform: translateX(160%); opacity: 0.15; }
+@keyframes sheet-in {
+  from { transform: translateX(105%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes sheet-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(-105%); }
+}
+
+@keyframes copy-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes copy-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @media (max-width: 720px) {
   .book-shell {
     grid-template-columns: 8px minmax(0, 1fr) 6px;
   }
+
+  .page-veil-sheet {
+    border-left-width: 5px;
+  }
 }
 
+/* Keep a shortened leaf cover even when OS reduce-motion is on, so mobile still feels a turn. */
 @media (prefers-reduced-motion: reduce) {
-  .scene-turn-in,
-  .scene-turn-out,
+  .scene-slide-in,
+  .scene-slide-out,
   .manuscript-reveal .scene-kicker,
   .manuscript-reveal .scene-title,
   .manuscript-reveal .scene-lead,
   .manuscript-reveal .scene-text > *,
   .manuscript-reveal .puzzle-host,
   .manuscript-reveal .ending-banner,
-  .reveal-beat,
-  .page-veil--active,
-  .page-veil--active .page-veil-edge {
+  .reveal-beat {
     animation: none !important;
   }
 
-  .page-veil {
-    display: none;
+  .page-veil--in .page-veil-sheet,
+  .page-veil--out .page-veil-sheet {
+    animation-duration: 0.16s !important;
   }
 }
 

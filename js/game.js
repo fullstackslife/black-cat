@@ -109,6 +109,13 @@
     return "mound";
   }
 
+  function leafCaption(nodeId) {
+    const story = window.CAIT_STORY || {};
+    const node = story[nodeId];
+    if (node && node.title) return node.title;
+    return "Turning the leaf";
+  }
+
   function ensureVeil() {
     let veil = document.getElementById("page-veil");
     if (veil) return veil;
@@ -117,29 +124,42 @@
     veil.className = "page-veil";
     veil.setAttribute("aria-hidden", "true");
     veil.innerHTML =
-      '<div class="page-veil-mist"></div><div class="page-veil-edge"></div><p class="page-veil-mark">᚛</p>';
+      '<div class="page-veil-sheet"></div>' +
+      '<div class="page-veil-copy">' +
+      '<p class="page-veil-mark">᚛</p>' +
+      '<p class="page-veil-kicker">Turning the leaf</p>' +
+      '<p class="page-veil-title" id="page-veil-title"></p>' +
+      "</div>";
     document.body.appendChild(veil);
     return veil;
   }
 
-  function runPageTurn(flavor, onMidpoint) {
-    if (REDUCE_MOTION) {
-      onMidpoint();
-      return Promise.resolve();
-    }
+  function wait(ms) {
+    return new Promise((resolve) => window.setTimeout(resolve, ms));
+  }
+
+  async function runPageTurn(flavor, title, onMidpoint) {
     const veil = ensureVeil();
+    const titleEl = document.getElementById("page-veil-title");
+    if (titleEl) titleEl.textContent = title || "Turning the leaf";
     veil.dataset.flavor = flavor || "mound";
-    veil.classList.remove("page-veil--active");
-    // force reflow so the animation restarts
+    veil.classList.remove("page-veil--in", "page-veil--hold", "page-veil--out", "page-veil--active");
     void veil.offsetWidth;
-    veil.classList.add("page-veil--active");
-    return new Promise((resolve) => {
-      window.setTimeout(() => onMidpoint(), 300);
-      window.setTimeout(() => {
-        veil.classList.remove("page-veil--active");
-        resolve();
-      }, 780);
-    });
+
+    // Phase 1: opaque sheet slides over the current page (unmistakable on mobile).
+    veil.classList.add("page-veil--active", "page-veil--in");
+    await wait(REDUCE_MOTION ? 160 : 420);
+    onMidpoint();
+    window.scrollTo(0, 0);
+
+    // Phase 2: hold so the title is readable, then sheet slides away.
+    veil.classList.remove("page-veil--in");
+    veil.classList.add("page-veil--hold");
+    await wait(REDUCE_MOTION ? 120 : 380);
+    veil.classList.remove("page-veil--hold");
+    veil.classList.add("page-veil--out");
+    await wait(REDUCE_MOTION ? 160 : 420);
+    veil.classList.remove("page-veil--active", "page-veil--out");
   }
 
   function go(nodeId, opts) {
@@ -151,7 +171,7 @@
     const options = opts || {};
     if (transitioning && !options.force) return;
 
-    const applyNode = () => {
+    const applyNode = (animateIn) => {
       state.nodeId = nodeId;
       const node = story[nodeId];
       if (!options.skipEffects) {
@@ -160,23 +180,26 @@
       }
       save();
       updateHud();
-      renderScene(node, { animateIn: !options.skipEffects && !REDUCE_MOTION });
-      window.scrollTo({ top: 0, behavior: REDUCE_MOTION ? "auto" : "smooth" });
+      renderScene(node, { animateIn: Boolean(animateIn) });
     };
 
-    if (options.skipEffects || options.instant || REDUCE_MOTION) {
-      applyNode();
+    // Restore / instant: no leaf turn.
+    if (options.skipEffects || options.instant) {
+      applyNode(false);
+      window.scrollTo(0, 0);
       return;
     }
 
     const root = app();
     const current = root && root.querySelector(".scene");
     transitioning = true;
-    if (current) current.classList.add("scene-turn-out");
+    if (current) current.classList.add("scene-slide-out");
 
-    runPageTurn(pathFlavor(nodeId), applyNode).finally(() => {
-      transitioning = false;
-    });
+    runPageTurn(pathFlavor(nodeId), leafCaption(nodeId), () => applyNode(true))
+      .catch(() => applyNode(true))
+      .finally(() => {
+        transitioning = false;
+      });
   }
 
   function onPuzzleSolve(node, result) {
@@ -213,7 +236,7 @@
       "scene" +
       (node.hero ? " scene-is-hero" : "") +
       (hasArt ? " scene-has-art" : "") +
-      (animateIn ? " scene-turn-in" : "");
+      (animateIn ? " scene-slide-in" : "");
     scene.dataset.path = pathFlavor(state.nodeId);
 
     // Illuminated art panel
