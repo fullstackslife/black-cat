@@ -68,12 +68,22 @@ check("oghamWard rejects swapped stem", () => {
   assert.strictEqual(bad.code, "stem");
 });
 
-check("oghamWard unique direction solution", () => {
+check("oghamWard unique among tray seatings × directions", () => {
   const config = {
     stemMeanings: ["Beginnings", "Protection", "Strength", "Wisdom", "Threshold"],
+    pool: ["Beginnings", "Protection", "Strength", "Wisdom", "Threshold", "Prophecy", "Endings"],
     direction: "base-to-tip",
   };
   const sols = Logic.uniqueOghamSolutions(config);
+  assert.strictEqual(sols.length, 1, "expected one solution, got " + sols.length);
+  assert.deepStrictEqual(sols[0].stem, config.stemMeanings);
+  assert.strictEqual(sols[0].direction, "base-to-tip");
+});
+
+check("story mound oghamWard has unique tray solution", () => {
+  const story = loadStory();
+  const p = story.mound.puzzle;
+  const sols = Logic.uniqueOghamSolutions(p);
   assert.strictEqual(sols.length, 1);
 });
 
@@ -149,6 +159,45 @@ check("wakeVigil rejects consecutive stale ward", () => {
   assert.strictEqual(r.ok, false);
   assert.strictEqual(r.code, "stale");
   assert.ok(r.feedback);
+});
+
+check("wakeVigil rejects bank spam (bank is a ward)", () => {
+  const r = Logic.simulateWakeVigil(wakeConfig, [
+    "bank",
+    "bank",
+    "bank",
+    "bank",
+    "bank",
+    "bank",
+  ]);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, "stale");
+});
+
+check("wakeVigil allows bank after a different ward", () => {
+  const r = Logic.simulateWakeVigil(wakeConfig, [
+    "riddle",
+    "music",
+    "dance",
+    "riddle",
+    "music",
+    "bank",
+  ]);
+  assert.strictEqual(r.ok, true, r.feedback);
+});
+
+check("wakeVigil rejects unknown action ids like toString", () => {
+  const r = Logic.simulateWakeVigil(wakeConfig, [
+    "riddle",
+    "toString",
+    "music",
+    "dance",
+    "music",
+    "bank",
+  ]);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, "unknown");
+  assert.ok(Number.isFinite(r.interest));
 });
 
 check("wakeVigil rejects early catnip", () => {
@@ -273,6 +322,14 @@ check("samhain rejects wrong order", () => {
   assert.strictEqual(r.code, "order");
 });
 
+check("samhain rejects trailing extra steps", () => {
+  const r = Logic.checkSamhainRite(samhainConfig, {
+    steps: ["name-uath", "set-milk", "step-back", "name-uath"],
+  });
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.code, "order");
+});
+
 // --- Story graph + puzzle wiring ---
 check("story loads and puzzle types are distinct folklore boards", () => {
   const story = loadStory();
@@ -314,8 +371,71 @@ check("story puzzle.next targets exist", () => {
 
 check("procession prose does not spoil the full charge sentence", () => {
   const story = loadStory();
-  const blob = (story.procession.text || []).join(" ");
+  const blob = (story.procession.text || [])
+    .join(" ")
+    .replace(/<[^>]+>/g, " ");
   assert.ok(!/Tell Tom Tildrum that Tim Toldrum is dead/i.test(blob));
+});
+
+check("failure feedback does not spoil succession or Brehon answers", () => {
+  const story = loadStory();
+  const spoilers = [
+    /Tom Tildrum/i,
+    /Tim Toldrum/i,
+    /honour paid/i,
+    /unjust satire withdrawn/i,
+    /base to tip/i,
+    /Birch begins/i,
+    /hawthorn letter named before milk/i,
+  ];
+  const msgs = [
+    story.procession.puzzle.namesFail,
+    story.irusan_road.puzzle.compactFail,
+    story.irusan_road.puzzle.balanceFail,
+    story.mound.puzzle.stemFail,
+    story.mound.puzzle.directionFail,
+    story.samhain_eve.puzzle.orderFail,
+  ];
+  msgs.forEach((msg) => {
+    assert.ok(msg && msg.length > 8);
+    spoilers.forEach((re) => {
+      assert.ok(!re.test(msg), "spoiler in feedback: " + msg);
+    });
+  });
+  const nameFail = Logic.checkSuccession(story.procession.puzzle, {
+    accepted: story.procession.puzzle.scraps.filter((s) => s.true).map((s) => s.id),
+    names: {
+      livingGiven: "Tim",
+      livingLine: "Tildrum",
+      deadGiven: "Tom",
+      deadLine: "Toldrum",
+    },
+  });
+  assert.strictEqual(nameFail.ok, false);
+  assert.ok(!/Tom Tildrum/i.test(nameFail.feedback));
+  assert.ok(!/Tim Toldrum/i.test(nameFail.feedback));
+});
+
+check("procession_message remains reachable for old Highland saves", () => {
+  const story = loadStory();
+  assert.ok(story.procession_message);
+  assert.ok(story.procession_ready);
+  (story.procession_message.choices || []).forEach((c) => {
+    assert.ok(story[c.next], "broken choice from procession_message");
+  });
+});
+
+check("save migration remaps old scene ids", () => {
+  const code = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
+  assert.ok(/procession_message:\s*["']procession_ready["']/.test(code));
+  assert.ok(/irusan_riddle:\s*["']irusan_apology["']/.test(code));
+  assert.ok(/function migrateNodeId/.test(code));
+});
+
+check("irusan_found no longer offers a redundant riddle choice", () => {
+  const story = loadStory();
+  const texts = (story.irusan_found.choices || []).map((c) => c.text);
+  assert.ok(!texts.some((t) => /riddle of respect/i.test(t)));
 });
 
 check("index.html loads puzzle-logic before puzzles", () => {
@@ -331,6 +451,16 @@ check("deploy workflow cache-busts puzzle-logic.js", () => {
     "utf8"
   );
   assert.ok(yml.includes("puzzle-logic.js"));
+});
+
+check("README documents the new folklore boards", () => {
+  const md = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.ok(/Ogham ward/i.test(md));
+  assert.ok(/Succession rite/i.test(md));
+  assert.ok(/Late Wake vigil/i.test(md));
+  assert.ok(/Brehon scale/i.test(md));
+  assert.ok(/Knot path/i.test(md));
+  assert.ok(!/Hidden Cat-sìth/i.test(md));
 });
 
 if (failed) {

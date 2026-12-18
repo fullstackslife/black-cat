@@ -1177,6 +1177,56 @@
     );
     const stemRow = el("div", "ogham-stem-row");
     const slotEls = [];
+    let selectedMeaning = null;
+    const tray = el("div", "ogham-meaning-tray");
+    tray.setAttribute("role", "group");
+    tray.setAttribute("aria-label", "Tree-offices");
+
+    function redraw(opts) {
+      opts = opts || {};
+      slotEls.forEach((slot, i) => {
+        slot.textContent = stem[i] || "·";
+        slot.classList.toggle("filled", Boolean(stem[i]));
+        slot.setAttribute(
+          "aria-label",
+          "Stem seat " + (i + 1) + (stem[i] ? ": " + stem[i] : ": empty")
+        );
+      });
+      const remain = allMeanings.filter((m) => !stem.includes(m));
+      const existing = {};
+      [...tray.querySelectorAll("button[data-meaning]")].forEach((b) => {
+        existing[b.dataset.meaning] = b;
+      });
+      Object.keys(existing).forEach((m) => {
+        if (!remain.includes(m)) existing[m].remove();
+      });
+      remain.forEach((m) => {
+        let b = existing[m];
+        if (!b) {
+          b = document.createElement("button");
+          b.type = "button";
+          b.className = "phrase-tile";
+          b.dataset.meaning = m;
+          b.textContent = m;
+          b.addEventListener("click", () => {
+            if (locked) return;
+            selectedMeaning = m;
+            redraw({ restoreFocus: m });
+          });
+          tray.appendChild(b);
+        }
+        const pressed = selectedMeaning === m;
+        b.classList.toggle("selected", pressed);
+        b.setAttribute("aria-pressed", pressed ? "true" : "false");
+      });
+      if (opts.restoreFocus) {
+        const btn = tray.querySelector('button[data-meaning="' + opts.restoreFocus + '"]');
+        if (btn) btn.focus();
+      } else if (opts.focusStem != null && slotEls[opts.focusStem]) {
+        slotEls[opts.focusStem].focus();
+      }
+    }
+
     stemNeed.forEach((_, i) => {
       const slot = el("button", "ogham-stem-slot");
       slot.type = "button";
@@ -1187,12 +1237,13 @@
         if (stem[i]) {
           stem[i] = null;
           redraw();
+          slot.focus();
           return;
         }
         if (selectedMeaning) {
           stem[i] = selectedMeaning;
           selectedMeaning = null;
-          redraw();
+          redraw({ focusStem: i });
         }
       });
       slotEls.push(slot);
@@ -1202,14 +1253,13 @@
       }
     });
     board.appendChild(stemRow);
-
-    let selectedMeaning = null;
-    const tray = el("div", "ogham-meaning-tray");
     board.appendChild(el("p", "rune-prompt", "Tree-offices (tap, then tap a stem seat)"));
     board.appendChild(tray);
 
     board.appendChild(el("p", "rune-prompt", "Stem-line reading"));
     const dirRow = el("div", "ogham-dir-row");
+    dirRow.setAttribute("role", "radiogroup");
+    dirRow.setAttribute("aria-label", "Stem-line reading direction");
     [
       { id: "base-to-tip", label: "Base → tip (traditional)" },
       { id: "tip-to-base", label: "Tip → base (reversed)" },
@@ -1218,11 +1268,17 @@
       b.type = "button";
       b.className = "ghost-btn ogham-dir-btn";
       b.textContent = d.label;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", "false");
       b.addEventListener("click", () => {
         if (locked) return;
         direction = d.id;
-        dirRow.querySelectorAll("button").forEach((x) => x.classList.remove("chosen"));
+        dirRow.querySelectorAll("button").forEach((x) => {
+          x.classList.remove("chosen");
+          x.setAttribute("aria-checked", "false");
+        });
         b.classList.add("chosen");
+        b.setAttribute("aria-checked", "true");
       });
       dirRow.appendChild(b);
     });
@@ -1233,27 +1289,6 @@
       "puzzle-status",
       config.status || "Seat every office, choose the reading, then invoke the ward."
     );
-
-    function redraw() {
-      slotEls.forEach((slot, i) => {
-        slot.textContent = stem[i] || "·";
-        slot.classList.toggle("filled", Boolean(stem[i]));
-      });
-      tray.innerHTML = "";
-      const remain = allMeanings.filter((m) => !stem.includes(m));
-      remain.forEach((m) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "phrase-tile" + (selectedMeaning === m ? " selected" : "");
-        b.textContent = m;
-        b.addEventListener("click", () => {
-          if (locked) return;
-          selectedMeaning = m;
-          redraw();
-        });
-        tray.appendChild(b);
-      });
-    }
     redraw();
 
     const actions = el("div", "puzzle-actions");
@@ -1304,14 +1339,17 @@
       b.type = "button";
       b.className = "scrap-card";
       b.innerHTML = s.text;
+      b.setAttribute("aria-pressed", "false");
       b.addEventListener("click", () => {
         if (locked) return;
         if (accepted.has(s.id)) {
           accepted.delete(s.id);
           b.classList.remove("kept");
+          b.setAttribute("aria-pressed", "false");
         } else {
           accepted.add(s.id);
           b.classList.add("kept");
+          b.setAttribute("aria-pressed", "true");
         }
       });
       scrapBox.appendChild(b);
@@ -1399,11 +1437,21 @@
     const actionsTaken = [];
     let locked = false;
 
+    const leapAt = config.leapAt || 90;
+    const meterLabel = el("p", "rune-prompt", "Cat-sìth interest (keep it from the leap)");
+    meterLabel.id = "vigil-interest-label";
     const meter = el("div", "vigil-meter");
+    meter.setAttribute("role", "meter");
+    meter.setAttribute("aria-labelledby", "vigil-interest-label");
+    meter.setAttribute("aria-valuemin", "0");
+    meter.setAttribute("aria-valuemax", String(leapAt));
+    meter.setAttribute("aria-valuenow", String(config.startInterest || 20));
     const interestFill = el("div", "vigil-interest-fill");
     meter.appendChild(interestFill);
-    board.appendChild(el("p", "rune-prompt", "Cat-sìth interest (keep it from the leap)"));
+    const meterText = el("p", "vigil-meter-text", "");
+    board.appendChild(meterLabel);
     board.appendChild(meter);
+    board.appendChild(meterText);
 
     const roundLabel = el("p", "vigil-round", "");
     const fireLabel = el("p", "vigil-fire", "");
@@ -1415,15 +1463,8 @@
     const status = el("p", "puzzle-status", config.status || "Choose each watch's gift.");
 
     function previewState() {
-      // soft preview using simulate on current actions only for interest display
-      const sim = L.simulateWakeVigil(
-        Object.assign({}, config, { dawnRounds: Math.max(actionsTaken.length, 1) }),
-        actionsTaken.length ? actionsTaken : ["bank"]
-      );
-      // Recompute lightly
       let interest = config.startInterest || 20;
       let fire = "low";
-      let last = null;
       for (let i = 0; i < actionsTaken.length; i++) {
         const id = actionsTaken[i];
         if (id === "blaze") {
@@ -1436,15 +1477,19 @@
           const table = { riddle: -12, music: -10, dance: -10, catnip: -18 };
           if (fire === "high") interest += 8;
           interest = Math.max(0, interest + (table[id] || 0));
-          last = id;
         }
       }
-      const pct = Math.min(100, Math.round((interest / (config.leapAt || 90)) * 100));
+      const pct = Math.min(100, Math.round((interest / leapAt) * 100));
       interestFill.style.width = pct + "%";
-      roundLabel.textContent = "Watch " + (actionsTaken.length + 1) + " of " + dawn;
-      fireLabel.textContent = fire === "high" ? "Peat fire: HIGH (draws the eye)" : "Peat fire: banked low";
-      void last;
-      void sim;
+      meter.setAttribute("aria-valuenow", String(Math.round(interest)));
+      meterText.textContent = "Interest: " + Math.round(interest) + " / " + leapAt;
+      if (locked || actionsTaken.length >= dawn) {
+        roundLabel.textContent = "Dawn";
+      } else {
+        roundLabel.textContent = "Watch " + (actionsTaken.length + 1) + " of " + dawn;
+      }
+      fireLabel.textContent =
+        fire === "high" ? "Peat fire: HIGH (draws the eye)" : "Peat fire: banked low";
     }
 
     function addLog(text) {
@@ -1457,30 +1502,23 @@
       if (locked) return;
       const next = actionsTaken.concat([id]);
       if (next.length < dawn) {
-        // validate partial: stale / catnip / leap mid-way using simulate with padded banks? 
-        // Better: simulate only completed rounds by temporarily setting dawnRounds = next.length and requiring ok OR specific mid-fail
         const mid = L.simulateWakeVigil(
           Object.assign({}, config, { dawnRounds: next.length }),
           next
         );
-        // Mid-simulate treats short as fail-short if we use full dawn - so use dawnRounds: next.length
-        // But then fire-dawn check applies - if last isn't blaze and interest ok, mid.ok may be true early
-        // For mid rounds, ignore fire-dawn and short - only catch leap/stale/catnip
         if (!mid.ok && mid.code !== "short" && mid.code !== "fire-dawn") {
           diegeticFail(mid.feedback, status);
           return;
         }
-        // Manual stale/catnip already in simulate
         actionsTaken.push(id);
         addLog("Watch " + actionsTaken.length + ": " + id);
         previewState();
         status.textContent = "The watch turns. Choose the next gift.";
         return;
       }
-      // Final round
+      // Final (dawn) round
       actionsTaken.push(id);
       const result = L.simulateWakeVigil(config, actionsTaken);
-      previewState();
       if (!result.ok) {
         actionsTaken.pop();
         diegeticFail(result.feedback, status);
@@ -1488,7 +1526,9 @@
         return;
       }
       locked = true;
+      addLog("Watch " + actionsTaken.length + ": " + id);
       addLog("Dawn.");
+      previewState();
       toast(result.feedback);
       status.textContent = result.feedback;
       onSolve({ puzzle: "wakeVigil" });
@@ -1605,6 +1645,8 @@
     board.appendChild(el("p", "rune-prompt", "Compact"));
     let compact = "";
     const compactRow = el("div", "brehon-compact");
+    compactRow.setAttribute("role", "radiogroup");
+    compactRow.setAttribute("aria-label", "Brehon compact");
     (config.compactOptions || [
       { id: "retract", label: "Honour paid; unjust satire withdrawn" },
       { id: "gold", label: "Gold fine to the monks" },
@@ -1615,11 +1657,17 @@
       b.type = "button";
       b.className = "choice-btn";
       b.textContent = c.label;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", "false");
       b.addEventListener("click", () => {
         if (locked) return;
         compact = c.id;
-        compactRow.querySelectorAll("button").forEach((x) => x.classList.remove("chosen-right"));
+        compactRow.querySelectorAll("button").forEach((x) => {
+          x.classList.remove("chosen-right");
+          x.setAttribute("aria-checked", "false");
+        });
         b.classList.add("chosen-right");
+        b.setAttribute("aria-checked", "true");
       });
       compactRow.appendChild(b);
     });
@@ -1673,28 +1721,40 @@
     for (let i = 0; i < 9; i++) {
       const cell = el("div", "ninth-skin-cell");
       cell.appendChild(el("p", "ninth-num", "Change " + (i + 1)));
+      const group = el("div", "ninth-skin-choice");
+      group.setAttribute("role", "radiogroup");
+      group.setAttribute("aria-label", "Change " + (i + 1) + " return");
       const yes = document.createElement("button");
       yes.type = "button";
       yes.className = "ghost-btn";
       yes.textContent = "Return still possible";
+      yes.setAttribute("role", "radio");
+      yes.setAttribute("aria-checked", "false");
       const no = document.createElement("button");
       no.type = "button";
       no.className = "ghost-btn";
       no.textContent = "Trapped";
+      no.setAttribute("role", "radio");
+      no.setAttribute("aria-checked", "false");
       yes.addEventListener("click", () => {
         if (locked) return;
         marks[i] = true;
         yes.classList.add("chosen");
         no.classList.remove("chosen");
+        yes.setAttribute("aria-checked", "true");
+        no.setAttribute("aria-checked", "false");
       });
       no.addEventListener("click", () => {
         if (locked) return;
         marks[i] = false;
         no.classList.add("chosen");
         yes.classList.remove("chosen");
+        no.setAttribute("aria-checked", "true");
+        yes.setAttribute("aria-checked", "false");
       });
-      cell.appendChild(yes);
-      cell.appendChild(no);
+      group.appendChild(yes);
+      group.appendChild(no);
+      cell.appendChild(group);
       row.appendChild(cell);
     }
     board.appendChild(row);
@@ -1798,6 +1858,8 @@
           toast(result.feedback);
           status.textContent = result.feedback;
           onSolve({ puzzle: "samhainRite" });
+        } else {
+          status.textContent = config.status || "Compose the rite, then seal at dawn.";
         }
       });
       tray.appendChild(b);
@@ -1813,6 +1875,7 @@
       if (locked) return;
       steps.length = 0;
       redraw();
+      status.textContent = config.status || "Compose the rite, then seal at dawn.";
     });
     actions.appendChild(clear);
     board.appendChild(actions);
@@ -1922,12 +1985,12 @@
         const tid = uniqueTraits[i];
         const trait = traits.find((t) => t.id === tid);
         if (!trait) continue;
-        const seen = {};
+        const seen = new Set();
         for (let j = 0; j < subjects.length; j++) {
           const v = picks[subjects[j].id][tid];
           if (!v) continue;
-          if (seen[v]) return { ok: false, trait: trait.label, value: v };
-          seen[v] = true;
+          if (seen.has(v)) return { ok: false, trait: trait.label, value: v };
+          seen.add(v);
         }
       }
       return { ok: true };

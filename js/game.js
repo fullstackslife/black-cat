@@ -4,6 +4,17 @@
 (function () {
   const STORAGE_KEY = "cait-sith-save-v1";
 
+  /** Old scene ids remapped so mid-tale saves keep walking. */
+  const SCENE_ALIASES = {
+    procession_message: "procession_ready",
+    irusan_riddle: "irusan_apology",
+  };
+
+  function migrateNodeId(id) {
+    if (!id) return id;
+    return SCENE_ALIASES[id] || id;
+  }
+
   const state = {
     nodeId: null,
     blessings: 0,
@@ -433,6 +444,13 @@
     if (!state.rewarded) state.rewarded = {};
     if (!state.puzzleSolved) state.puzzleSolved = {};
     if (!Array.isArray(state.journal)) state.journal = [];
+    if (state.nodeId) {
+      const migrated = migrateNodeId(state.nodeId);
+      if (migrated !== state.nodeId) {
+        state.nodeId = migrated;
+        save();
+      }
+    }
     updateHud();
     renderJournal();
     if (had && state.nodeId && window.CAIT_STORY[state.nodeId]) {
@@ -445,7 +463,7 @@
     }
   }
 
-  window.CaitGame = { toast, go, restart, state, updateHud, save };
+  window.CaitGame = { toast, go, restart, state, updateHud, save, migrateNodeId };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

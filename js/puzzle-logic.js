@@ -28,7 +28,7 @@
         code: "stem",
         feedback:
           config.stemFail ||
-          "The stem-line rejects that seating. Tree-offices are missworn along the stave.",
+          "The stem-line rejects that seating. One or more tree-offices are missworn along the stave.",
       };
     }
     if (dir !== (config.direction || "base-to-tip")) {
@@ -37,7 +37,7 @@
         code: "direction",
         feedback:
           config.directionFail ||
-          "The stave is cut to be read the other way. Traditional stem-line reading runs base to tip.",
+          "The stave rejects that reading-way. The cut asks the other direction along the stem.",
       };
     }
     return { ok: true, feedback: config.successMessage || "The ward locks upon the stem." };
@@ -91,7 +91,7 @@
         code: "names",
         feedback:
           config.namesFail ||
-          "The charge misspeaks the living hearth or the dead crown. Living keeps Tildrum; the dead lies under Toldrum.",
+          "The charge misspeaks. A living hearth-name or a dead crown-name is wrongly bound.",
       };
     }
     return {
@@ -114,14 +114,14 @@
     let soulSafe = true;
     const log = [];
 
-    const caps = {
-      riddle: { interest: -12, label: "riddles" },
-      music: { interest: -10, label: "music" },
-      dance: { interest: -10, label: "dance" },
-      catnip: { interest: -18, label: "catnip", needInterest: 45 },
-      bank: { fire: "low", interest: -4, label: "banked peat" },
-      blaze: { fire: "high", interest: 22, label: "bright blaze" },
-    };
+    const caps = new Map([
+      ["riddle", { interest: -12, label: "riddles" }],
+      ["music", { interest: -10, label: "music" }],
+      ["dance", { interest: -10, label: "dance" }],
+      ["catnip", { interest: -18, label: "catnip", needInterest: 45 }],
+      ["bank", { fire: "low", interest: -4, label: "banked peat", isWard: true }],
+      ["blaze", { fire: "high", interest: 22, label: "bright blaze" }],
+    ]);
 
     if (acts.length < dawn) {
       return {
@@ -135,8 +135,7 @@
 
     for (let r = 0; r < dawn; r++) {
       const id = acts[r];
-      const cap = caps[id];
-      if (!cap) {
+      if (!caps.has(id)) {
         return {
           ok: false,
           code: "unknown",
@@ -145,6 +144,7 @@
           log,
         };
       }
+      const cap = caps.get(id);
 
       if (id === "blaze") {
         fire = "high";
@@ -152,9 +152,22 @@
         lastWard = null;
         log.push({ round: r + 1, id, feedback: "Bright flame draws the fairy eye." });
       } else if (id === "bank") {
+        // Bank is a vigil ward: consecutive banking is stale, but bank after another gift is allowed.
+        if (lastWard === "bank") {
+          return {
+            ok: false,
+            code: "stale",
+            feedback:
+              config.staleFail ||
+              "The Cat-sìth grows wise to a repeated ward. Stale banked peat will not hold the leap.",
+            interest,
+            log,
+            round: r + 1,
+          };
+        }
         fire = "low";
         interest = Math.max(0, interest + cap.interest);
-        lastWard = null;
+        lastWard = "bank";
         log.push({ round: r + 1, id, feedback: "The peat is banked low." });
       } else {
         if (lastWard === id) {
@@ -183,7 +196,7 @@
             round: r + 1,
           };
         }
-        if (fire === "high" && id !== "bank") {
+        if (fire === "high") {
           interest += 8;
         }
         interest = Math.max(0, interest + cap.interest);
@@ -278,7 +291,7 @@
         code: "balance",
         feedback:
           config.balanceFail ||
-          "The pans tip unjustly. Unjust satire weighs against the poet; fairy seizure answers insult; sanctuary iron is rescue, not cause.",
+          "The pans tip unjustly. A witness sits on the wrong side of the quarrel.",
       };
     }
 
@@ -289,7 +302,7 @@
         code: "compact",
         feedback:
           config.compactFail ||
-          "Wrong compact. Mercy without iron asks honour paid and the unjust satire withdrawn.",
+          "That compact will not steady fairy pride. Choose a remedy the old satire-law can bear.",
       };
     }
 
@@ -370,13 +383,14 @@
         feedback: "The night rite is unfinished. Threshold before gift; gift before dawn claim.",
       };
     }
-    if (!arraysEqual(steps.slice(0, rite.length), rite)) {
+    // Exact match: trailing steps past the rite are also rejected.
+    if (!arraysEqual(steps, rite)) {
       return {
         ok: false,
         code: "order",
         feedback:
           config.orderFail ||
-          "The year-turn asks hawthorn threshold named before milk upon the doorstone. Order is law.",
+          "The year-turn rejects that sequence. The compact asks a stricter order of hospitality.",
       };
     }
     return {
@@ -385,17 +399,36 @@
     };
   }
 
-  /** Exhaustive helpers for tests */
+  /**
+   * Enumerate tray-allowed stem seatings (no reuse) × reading directions.
+   * Returns every attempt that checkOghamWard accepts — should be exactly one for fair boards.
+   */
   function uniqueOghamSolutions(config) {
-    const meanings = (config.pool || config.stemMeanings || []).slice();
-    const need = config.stemMeanings || [];
+    const pool = (config.pool || config.stemMeanings || []).slice();
+    const needLen = (config.stemMeanings || []).length;
     const dirs = ["base-to-tip", "tip-to-base"];
-    // Only test the correct stem permutation vs a few swaps for uniqueness of full check
     const solutions = [];
-    dirs.forEach((direction) => {
-      const r = checkOghamWard(config, { stem: need, direction });
-      if (r.ok) solutions.push({ stem: need, direction });
-    });
+    const used = pool.map(() => false);
+    const partial = [];
+
+    function rec() {
+      if (partial.length === needLen) {
+        dirs.forEach((direction) => {
+          const r = checkOghamWard(config, { stem: partial.slice(), direction });
+          if (r.ok) solutions.push({ stem: partial.slice(), direction });
+        });
+        return;
+      }
+      for (let i = 0; i < pool.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        partial.push(pool[i]);
+        rec();
+        partial.pop();
+        used[i] = false;
+      }
+    }
+    if (needLen > 0 && pool.length >= needLen) rec();
     return solutions;
   }
 
