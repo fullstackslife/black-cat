@@ -24,10 +24,12 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Puzzles
 
-- Find the hidden Cat-sìth among Insular foliage
-- Match Ogham glyphs to tree-names
-- Trace sovereignty sequences (Rowan · Oak · Hazel)
-- Wake riddles and Samhain saucer rites
+- **Ogham cipher**: decode a real keyword from tree-letter strokes using the grove key
+- **Constraint logic**: seat tokens so every folklore law holds at once (Late Wake, nine skins)
+- **Knot path**: true graph maze from rowan to holly with dead ends (no numbered 1-2-3-4-5)
+- **Lore deduction**: combine three facts to choose the rite that follows
+- **Ritual assembly**: Samhain saucer and image-integrated offerings
+- **Hidden Cat-sìth**: fair find-the-cat on illuminated search boards
 
 ## Art
 
