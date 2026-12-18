@@ -17,7 +17,7 @@
   --font-display: "Cinzel Decorative", serif;
   --font-story: "Cormorant Garamond", Georgia, serif;
   --font-rune: "Uncial Antiqua", "Cinzel Decorative", serif;
-  --stage-max: 1280px;
+  --stage-max: 1680px;
 }
 
 *,
@@ -112,7 +112,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.25rem clamp(1rem, 4vw, 2.5rem);
+  width: min(100%, var(--stage-max), 98vw);
+  margin: 0 auto;
+  padding: 1.25rem clamp(0.5rem, 1.25vw, 1rem);
   border-bottom: 1px solid rgba(232, 197, 106, 0.25);
   background: linear-gradient(180deg, rgba(13, 42, 31, 0.85), transparent);
 }
@@ -203,17 +205,21 @@ body {
   outline: none;
 }
 
-/* Illuminated manuscript panels */
+/* Illuminated manuscript panels — never crop paid WebP art */
 .illum-panel {
   margin: 0 0 1.75rem;
   padding: 0;
+  width: 100%;
 }
 
 .illum-frame {
   position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   background:
     linear-gradient(145deg, #2a1f14 0%, #1a281c 50%, #142028 100%);
-  padding: clamp(0.65rem, 2vw, 1.1rem);
+  padding: clamp(0.5rem, 1.5vw, 0.9rem);
   border: 3px solid var(--copper);
   box-shadow:
     inset 0 0 0 2px var(--blood-rowan),
@@ -224,13 +230,15 @@ body {
 .illum-frame img {
   display: block;
   width: 100%;
+  max-width: 100%;
   height: auto;
   vertical-align: middle;
   background: #0a100e;
 }
 
 .illum-frame img {
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center center;
 }
 
 .illum-corner {
@@ -275,40 +283,83 @@ body {
   font-feature-settings: "kern" 1, "liga" 1;
 }
 
-/* Stage / scenes */
+/* Stage / scenes — near full useful desktop width (kill outer gutters) */
 .stage {
-  max-width: var(--stage-max);
-  width: min(100%, var(--stage-max));
+  max-width: min(var(--stage-max), 98vw);
+  width: min(100%, var(--stage-max), 98vw);
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 2.25rem) 4rem;
+  padding: clamp(1rem, 2.5vw, 2rem) clamp(0.5rem, 1.25vw, 1rem) 4rem;
 }
 
 .scene {
   animation: scene-in 0.7s ease-out;
+  width: 100%;
 }
 
-/* Desktop: illuminated art beside manuscript text (not a phone strip) */
-@media (min-width: 960px) {
-  .scene:not(.scene-is-hero) {
+/* Art always spans the content column — never a small centered card */
+.scene-has-art > .illum-panel {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.scene-has-art .illum-frame img {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/*
+ * Desktop non-hero: art full-bleed on top (uses the whole stage width),
+ * manuscript + choices in a filled band below. Side-by-side only when
+ * both columns would be meaningfully filled — see .scene-split.
+ */
+@media (min-width: 1100px) {
+  .scene.scene-has-art.scene-split:not(.scene-is-hero) {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    column-gap: clamp(1.5rem, 3vw, 2.75rem);
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 0.9fr);
+    column-gap: clamp(1rem, 2vw, 1.75rem);
+    align-items: start;
   }
 
-  .scene:not(.scene-is-hero) > .illum-panel {
+  .scene.scene-has-art.scene-split:not(.scene-is-hero) > .illum-panel {
     position: sticky;
-    top: 1rem;
+    top: 0.75rem;
     align-self: start;
     margin-bottom: 0;
   }
+}
 
-  /* Portrait hero panels must not become a 1600px scroll wall at wide stage */
-  .scene-is-hero .illum-frame img {
-    max-height: min(68vh, 640px);
+/* Hero: near full-bleed art plane; whole WebP visible (no crop / no max-height slice) */
+.scene-is-hero .illum-panel {
+  margin: 0 0 0.75rem;
+  width: 100%;
+}
+
+.scene-is-hero .illum-frame img {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center top;
+}
+
+@media (min-width: 960px) {
+  .scene-is-hero .scene-body {
+    margin-top: 0.85rem;
     width: 100%;
-    object-fit: cover;
-    object-position: center 18%;
+    max-width: none;
+  }
+
+  .scene-is-hero .scene-lead,
+  .scene-is-hero .scene-text {
+    max-width: min(72ch, 100%);
+  }
+
+  .scene-is-hero .choices {
+    max-width: min(52rem, 100%);
   }
 }
 
@@ -415,7 +466,14 @@ body {
   font-feature-settings: "kern" 1, "liga" 1;
   letter-spacing: normal;
   font-variant: normal;
-  max-width: 62ch;
+  max-width: min(72ch, 100%);
+}
+
+/* Stacked art scenes: prose + choices use the full stage band */
+.scene.scene-has-art:not(.scene-split) .scene-text,
+.scene.scene-has-art:not(.scene-split) .scene-lead,
+.scene.scene-has-art:not(.scene-split) .choices {
+  max-width: none;
 }
 
 @media (min-width: 960px) {
@@ -514,12 +572,12 @@ body {
   font-size: 1rem;
 }
 
-/* Illuminated search board (hidden cat) */
+/* Illuminated search board (hidden cat) — full column width, not a skinny card */
 .search-board {
   position: relative;
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto 0.75rem;
+  max-width: none;
+  margin: 0 0 0.75rem;
   overflow: hidden;
   border: 1px solid rgba(232, 197, 106, 0.4);
   cursor: crosshair;

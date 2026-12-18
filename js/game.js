@@ -142,10 +142,14 @@
     root.innerHTML = "";
 
     const scene = document.createElement("article");
-    scene.className = "scene" + (node.hero ? " scene-is-hero" : "");
+    const hasArt = Boolean(node.art && window.CaitArt);
+    scene.className =
+      "scene" +
+      (node.hero ? " scene-is-hero" : "") +
+      (hasArt ? " scene-has-art" : "");
 
     // Illuminated art panel
-    if (node.art && window.CaitArt) {
+    if (hasArt) {
       const wrap = document.createElement("div");
       wrap.innerHTML = window.CaitArt.panel(
         node.art,
