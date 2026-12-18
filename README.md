@@ -31,7 +31,7 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Art
 
-Scene panels are original SVG illuminations in a pre-Christian / Insular manuscript spirit — vermillion, orpiment gold, malachite, lapis, peat-ink, zoomorphic Cait Sìth, knot borders, and Ogham pillars.
+Scene panels are rich Insular / Book of Kells–style illuminations (krea-3 raster WebP) — vermillion, orpiment gold, malachite, lapis, peat-ink, zoomorphic Cait Sìth, knot borders, and Ogham pillars. Lightweight SVG fallbacks ship alongside for older browsers.
 
 ## Deploy (GitHub Actions)
 

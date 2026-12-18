@@ -220,12 +220,17 @@ body {
     inset 0 0 0 5px rgba(232, 197, 106, 0.35);
 }
 
+.illum-frame picture,
 .illum-frame img {
   display: block;
   width: 100%;
   height: auto;
   vertical-align: middle;
   background: #0a100e;
+}
+
+.illum-frame img {
+  object-fit: cover;
 }
 
 .illum-corner {

@@ -1,16 +1,52 @@
 /**
  * Insular / pre-Christian illuminated page composer.
+ * Prefers krea-3 raster illuminations; SVG kept as fallback.
  * Pigments: orpiment gold, vermillion, malachite, lapis, peat-ink.
  */
 (function () {
   const ILLUMINATIONS = {
-    sovereign: "assets/illuminations/cait-sith-sovereign.svg",
-    mound: "assets/illuminations/mound-threshold.svg",
-    procession: "assets/illuminations/king-of-cats-procession.svg",
-    samhain: "assets/illuminations/samhain-saucer.svg",
-    wake: "assets/illuminations/wake-vigil.svg",
-    irusan: "assets/illuminations/irusan-clonmacnoise.svg",
-    ogham: "assets/illuminations/ogham-grove.svg",
+    sovereign: {
+      raster: "assets/illuminations/cait-sith-sovereign.webp",
+      vector: "assets/illuminations/cait-sith-sovereign.svg",
+      w: 880,
+      h: 1168,
+    },
+    mound: {
+      raster: "assets/illuminations/mound-threshold.webp",
+      vector: "assets/illuminations/mound-threshold.svg",
+      w: 1360,
+      h: 768,
+    },
+    procession: {
+      raster: "assets/illuminations/king-of-cats-procession.webp",
+      vector: "assets/illuminations/king-of-cats-procession.svg",
+      w: 1360,
+      h: 768,
+    },
+    samhain: {
+      raster: "assets/illuminations/samhain-saucer.webp",
+      vector: "assets/illuminations/samhain-saucer.svg",
+      w: 1360,
+      h: 768,
+    },
+    wake: {
+      raster: "assets/illuminations/wake-vigil.webp",
+      vector: "assets/illuminations/wake-vigil.svg",
+      w: 1360,
+      h: 768,
+    },
+    irusan: {
+      raster: "assets/illuminations/irusan-clonmacnoise.webp",
+      vector: "assets/illuminations/irusan-clonmacnoise.svg",
+      w: 1360,
+      h: 768,
+    },
+    ogham: {
+      raster: "assets/illuminations/ogham-grove.webp",
+      vector: "assets/illuminations/ogham-grove.svg",
+      w: 1360,
+      h: 768,
+    },
   };
 
   const KNOT_BORDER = `
@@ -27,8 +63,11 @@
     </svg>`;
 
   function panel(key, alt) {
-    const src = ILLUMINATIONS[key];
-    if (!src) return "";
+    const entry = ILLUMINATIONS[key];
+    if (!entry) return "";
+    const label = alt || "Illuminated scene";
+    const w = entry.w || 1200;
+    const h = entry.h || 700;
     return `
       <figure class="illum-panel">
         <div class="illum-frame">
@@ -36,7 +75,10 @@
           <span class="illum-corner tr"></span>
           <span class="illum-corner bl"></span>
           <span class="illum-corner br"></span>
-          <img src="${src}" alt="${alt || "Illuminated scene"}" width="1200" height="700" loading="eager" />
+          <picture>
+            <source srcset="${entry.raster}" type="image/webp" />
+            <img src="${entry.vector}" alt="${label}" width="${w}" height="${h}" loading="eager" decoding="async" />
+          </picture>
         </div>
         ${KNOT_BORDER}
       </figure>`;
