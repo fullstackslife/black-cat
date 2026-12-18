@@ -332,9 +332,9 @@ body {
   width: 100%;
 }
 
-/* Soft arrive after a real crossfade (no blank interstitial). */
+/* Soft opacity arrive for non-VT fallback (no translate = no hairline seam). */
 .scene-arrive {
-  animation: scene-arrive 0.45s ease-out both;
+  animation: scene-arrive 0.36s ease-out both;
 }
 
 .manuscript-reveal .scene-kicker,
@@ -344,60 +344,48 @@ body {
 .manuscript-reveal .puzzle-host,
 .manuscript-reveal .ending-banner,
 .reveal-beat {
-  animation: leaf-rise 0.5s ease-out both;
+  animation: leaf-rise 0.4s ease-out both;
 }
 
-.manuscript-reveal .scene-kicker { animation-delay: 0.05s; }
-.manuscript-reveal .scene-title { animation-delay: 0.1s; }
-.manuscript-reveal .scene-lead { animation-delay: 0.16s; }
-.manuscript-reveal .scene-text > *:nth-child(1) { animation-delay: 0.2s; }
-.manuscript-reveal .scene-text > *:nth-child(2) { animation-delay: 0.26s; }
-.manuscript-reveal .scene-text > *:nth-child(3) { animation-delay: 0.32s; }
-.manuscript-reveal .scene-text > *:nth-child(n+4) { animation-delay: 0.36s; }
-.manuscript-reveal .puzzle-host { animation-delay: 0.24s; }
-.scene-arrive > .illum-panel.reveal-beat { animation-delay: 0.04s; }
-.choices.reveal-beat { animation-delay: 0.38s; }
-.manuscript-reveal .ending-banner { animation-delay: 0.24s; }
+.manuscript-reveal .scene-kicker { animation-delay: 0.04s; }
+.manuscript-reveal .scene-title { animation-delay: 0.08s; }
+.manuscript-reveal .scene-lead { animation-delay: 0.12s; }
+.manuscript-reveal .scene-text > *:nth-child(1) { animation-delay: 0.16s; }
+.manuscript-reveal .scene-text > *:nth-child(2) { animation-delay: 0.2s; }
+.manuscript-reveal .scene-text > *:nth-child(3) { animation-delay: 0.24s; }
+.manuscript-reveal .scene-text > *:nth-child(n+4) { animation-delay: 0.28s; }
+.manuscript-reveal .puzzle-host { animation-delay: 0.18s; }
+.scene-arrive > .illum-panel.reveal-beat { animation-delay: 0.02s; }
+.choices.reveal-beat { animation-delay: 0.3s; }
+.manuscript-reveal .ending-banner { animation-delay: 0.18s; }
 
 @keyframes scene-arrive {
-  from { opacity: 0.72; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes leaf-rise {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-/* Frozen clone of the page you were looking at (including bottom choices). */
-.scene-freeze {
-  position: fixed;
-  z-index: 70;
-  overflow: hidden;
-  pointer-events: auto;
-  box-shadow: 0 0 0 1px rgba(232, 197, 106, 0.2);
-  background: #0e1210;
+/* Fallback crossfade: fade #app itself — never a full-screen sheet or freeze clone. */
+.scene-crossfade-out {
+  animation: scene-crossfade-out 0.2s ease-out forwards;
 }
 
-.scene-freeze--out {
-  animation: freeze-peel 0.48s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+.scene-crossfade-in {
+  animation: scene-crossfade-in 0.32s ease-out both;
 }
 
-@keyframes freeze-peel {
-  from {
-    opacity: 1;
-    transform: translateX(0);
-    filter: brightness(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateX(-18%);
-    filter: brightness(0.85);
-  }
+@keyframes scene-crossfade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
-.scene-soft-in {
-  animation: scene-arrive 0.28s ease-out both;
+@keyframes scene-crossfade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 body.leaf-turning {
@@ -405,42 +393,42 @@ body.leaf-turning {
   touch-action: none;
 }
 
-/* Native View Transitions: old page → new page, not a blank loader. */
+/*
+ * View Transitions: opacity-only OLD→NEW.
+ * Prior translateX peels left a 1px gold ruling seam (stage border / book-edge)
+ * streaking across desktop. Named illum/title layers removed for the same reason.
+ */
 @supports (view-transition-name: none) {
-  .illum-panel {
-    view-transition-name: illum;
-  }
-
-  .scene-title {
-    view-transition-name: scene-title;
+  ::view-transition-group(root) {
+    animation-duration: 0.38s;
+    animation-timing-function: ease;
   }
 
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 0.45s;
+    animation-duration: 0.38s;
     animation-timing-function: ease;
+    mix-blend-mode: normal;
+    /* Avoid subpixel gaps that read as a hairline across the page. */
+    backface-visibility: hidden;
   }
 
   ::view-transition-old(root) {
-    animation-name: vt-old-peel;
+    animation-name: vt-fade-out;
   }
 
   ::view-transition-new(root) {
-    animation-name: vt-new-arrive;
+    animation-name: vt-fade-in;
   }
 
-  @keyframes vt-old-peel {
-    to {
-      opacity: 0;
-      transform: translateX(-12%);
-    }
+  @keyframes vt-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
   }
 
-  @keyframes vt-new-arrive {
-    from {
-      opacity: 0;
-      transform: translateX(10%);
-    }
+  @keyframes vt-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 }
 
@@ -459,6 +447,11 @@ body.leaf-turning {
       linear-gradient(180deg, rgba(10, 14, 12, 0) 0%, rgba(10, 14, 12, 0.92) 28%, rgba(10, 14, 12, 0.98) 100%);
     border-top: 1px solid rgba(232, 197, 106, 0.28);
   }
+
+  /* Sticky choices border must not paint a flash line during the leaf turn. */
+  body.leaf-turning .choices {
+    border-top-color: transparent;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -470,14 +463,9 @@ body.leaf-turning {
   .manuscript-reveal .puzzle-host,
   .manuscript-reveal .ending-banner,
   .reveal-beat,
-  .scene-freeze--out,
-  .scene-soft-in {
+  .scene-crossfade-out,
+  .scene-crossfade-in {
     animation: none !important;
-  }
-
-  .illum-panel,
-  .scene-title {
-    view-transition-name: none;
   }
 }
 

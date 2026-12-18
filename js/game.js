@@ -151,59 +151,31 @@
     return Promise.all(collectNodeUrls(nodeId).map(warmImage));
   }
 
-  /** Snapshot the current viewport so we crossfade real pixels, never a blank sheet. */
-  function snapshotViewport() {
-    const overlay = document.createElement("div");
-    overlay.className = "scene-freeze";
-    overlay.setAttribute("aria-hidden", "true");
-    const stage = document.querySelector(".book-shell") || app();
-    if (!stage) return null;
-    const rect = stage.getBoundingClientRect();
-    overlay.style.top = Math.max(0, rect.top) + "px";
-    overlay.style.left = Math.max(0, rect.left) + "px";
-    overlay.style.width = rect.width + "px";
-    overlay.style.height = Math.min(window.innerHeight - Math.max(0, rect.top), rect.height) + "px";
-    try {
-      // Clone visible stage content as a frozen layer over the thumb.
-      const clone = stage.cloneNode(true);
-      clone.querySelectorAll("script").forEach((s) => s.remove());
-      clone.style.margin = "0";
-      clone.style.maxWidth = "none";
-      clone.style.width = "100%";
-      clone.style.pointerEvents = "none";
-      // Offset clone so the part under the viewport stays aligned.
-      const shift = Math.min(0, rect.top);
-      clone.style.transform = `translateY(${shift}px)`;
-      overlay.appendChild(clone);
-    } catch (_) {
-      return null;
-    }
-    document.body.appendChild(overlay);
-    return overlay;
-  }
-
+  /**
+   * Fallback when View Transitions are unavailable: opacity-only swap on #app.
+   * No cloned overlay, no box-shadow ruling, no translate gaps that flash a line.
+   */
   async function crossfadeTo(mutate) {
     document.body.classList.add("leaf-turning");
-    const freeze = REDUCE_MOTION ? null : snapshotViewport();
+    const root = app();
+
+    if (root && !REDUCE_MOTION) {
+      root.classList.add("scene-crossfade-out");
+      await wait(200);
+    }
 
     mutate();
     window.scrollTo(0, 0);
-
-    // Let the new scene paint (and decoded images show) under the freeze.
+    // Paint decoded art before fading the new leaf in.
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-    if (freeze) {
-      freeze.classList.add("scene-freeze--out");
-      await wait(480);
-      freeze.remove();
-    } else {
-      const root = app();
-      if (root) {
-        root.classList.add("scene-soft-in");
-        await wait(280);
-        root.classList.remove("scene-soft-in");
-      }
+    if (root && !REDUCE_MOTION) {
+      root.classList.remove("scene-crossfade-out");
+      root.classList.add("scene-crossfade-in");
+      await wait(320);
+      root.classList.remove("scene-crossfade-in");
     }
+
     document.body.classList.remove("leaf-turning");
   }
 
@@ -243,8 +215,9 @@
 
       if (typeof document.startViewTransition === "function" && !REDUCE_MOTION) {
         document.body.classList.add("leaf-turning");
+        // animateIn false: VT owns the motion; staggered leaf-rise fights the snapshot.
         const vt = document.startViewTransition(() => {
-          applyNode(true);
+          applyNode(false);
           window.scrollTo(0, 0);
         });
         await vt.finished.catch(() => {});
