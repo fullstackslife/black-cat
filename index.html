@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Cait Sìth: King of the Fairies — a folklore choose-your-own-adventure steeped in Irish and Scottish Gaelic tradition." />
+  <title>Cait Sìth · King of the Fairies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐈‍⬛</text></svg>" />
+</head>
+<body>
+  <div class="mist mist-a" aria-hidden="true"></div>
+  <div class="mist mist-b" aria-hidden="true"></div>
+  <div class="rune-field" id="rune-field" aria-hidden="true"></div>
+
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">᚛</span>
+      <div>
+        <p class="brand-gaelic">Cat Sìth · Rìgh nan Cat</p>
+        <h1 class="brand-title">Cait Sìth</h1>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="hud-item" title="Blessings of the Sidhe">
+        <span class="hud-label">Blessings</span>
+        <span id="stat-blessings" class="hud-value">0</span>
+      </div>
+      <div class="hud-item" title="Souls guarded from theft">
+        <span class="hud-label">Souls Kept</span>
+        <span id="stat-souls" class="hud-value">0</span>
+      </div>
+      <div class="hud-item" title="Ancient runes deciphered">
+        <span class="hud-label">Runes</span>
+        <span id="stat-runes" class="hud-value">0</span>
+      </div>
+      <button type="button" id="btn-journal" class="ghost-btn" aria-expanded="false" aria-controls="journal-panel">Journal</button>
+      <button type="button" id="btn-restart" class="ghost-btn">Begin Anew</button>
+    </div>
+  </header>
+
+  <main id="app" class="stage">
+    <!-- filled by game.js -->
+  </main>
+
+  <aside id="journal-panel" class="journal" hidden>
+    <div class="journal-inner">
+      <header class="journal-head">
+        <h2>Leabhar nan Sìth</h2>
+        <p>The Book of the Fairies — lore you have gathered</p>
+        <button type="button" id="btn-close-journal" class="ghost-btn">Close</button>
+      </header>
+      <ul id="journal-list" class="journal-list"></ul>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="foot">
+    <p>Steeped in Highland &amp; Irish lore · Hosted for the Sidhe on GitHub Pages</p>
+  </footer>
+
+  <script src="js/lore.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/puzzles.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
