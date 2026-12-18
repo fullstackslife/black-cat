@@ -60,28 +60,57 @@
     return { src: "assets/illuminations/mound-threshold.webp", w: 1360, h: 768 };
   }
 
-  function pctHit(evt, host, rect) {
+  function clickPct(evt, host) {
     const box = host.getBoundingClientRect();
-    if (!box.width || !box.height) return false;
-    const x = ((evt.clientX - box.left) / box.width) * 100;
-    const y = ((evt.clientY - box.top) / box.height) * 100;
+    if (!box.width || !box.height) return null;
+    return {
+      x: ((evt.clientX - box.left) / box.width) * 100,
+      y: ((evt.clientY - box.top) / box.height) * 100,
+    };
+  }
+
+  function pctHitRect(evt, host, rect) {
+    const p = clickPct(evt, host);
+    if (!p) return false;
     return (
-      x >= rect.left &&
-      x <= rect.left + rect.width &&
-      y >= rect.top &&
-      y <= rect.top + rect.height
+      p.x >= rect.left &&
+      p.x <= rect.left + rect.width &&
+      p.y >= rect.top &&
+      p.y <= rect.top + rect.height
     );
   }
 
-  /**
-   * Hidden Cat-sith on an illuminated WebP search board.
-   * Hotspot sizing owned primarily by search-board art; keep fair and lore-rich misses.
-   */
+  /** Normalize target to center + radius (% of board width). Accepts legacy left/top/width/height. */
+  function normalizeSpot(target) {
+    const t = target || {};
+    if (t.cx != null && t.cy != null) {
+      return { cx: t.cx, cy: t.cy, r: t.r != null ? t.r : 2.2 };
+    }
+    const w = t.width != null ? t.width : 6;
+    const h = t.height != null ? t.height : 12;
+    return {
+      cx: (t.left != null ? t.left : 46) + w / 2,
+      cy: (t.top != null ? t.top : 52) + h / 2,
+      r: t.r != null ? t.r : Math.max(2, Math.min(w, h) / 2),
+    };
+  }
+
+  function pctHitSpot(evt, host, spot) {
+    const p = clickPct(evt, host);
+    if (!p) return false;
+    const box = host.getBoundingClientRect();
+    // Circular hit in %-of-width space so tall boards don't stretch the target into a giant oval.
+    const dx = p.x - spot.cx;
+    const dy = ((p.y - spot.cy) * box.height) / box.width;
+    return dx * dx + dy * dy <= spot.r * spot.r;
+  }
+
+
   function renderHiddenCat(container, config, onSolve) {
     const board = boardShell(
       config,
-      "Seek the Cat-sith",
-      "Study the illuminated board. The white breast-spot marks the fairy sovereign among shadow and knot."
+      "Seek the Cat-sìth",
+      "Study the illuminated board. Tap only the white breast-spot on the peat-black sovereign."
     );
 
     const imgMeta = resolveImage(config);
@@ -89,7 +118,7 @@
     field.setAttribute("role", "img");
     field.setAttribute(
       "aria-label",
-      config.ariaLabel || "Illuminated search board. Click where the fairy cat hides."
+      config.ariaLabel || "Illuminated search board. Click the white breast-spot on the fairy cat."
     );
 
     const img = document.createElement("img");
@@ -101,33 +130,35 @@
     img.draggable = false;
     field.appendChild(img);
 
-    const target = config.target || { left: 38, top: 42, width: 22, height: 36 };
+    const spot = normalizeSpot(config.target);
     const misses = config.misses || [];
     const missFallback =
       config.missLore ||
-      "The Sidhe keep their hush. Look for peat-black fur and the white mark upon the breast.";
+      "Empty foliage. The Sidhe keep their hush: seek peat-black fur and the white mark upon the breast.";
 
+    // Visual only: small fixed pinpoint centered on the spot (never a % of the whole painting).
     const marker = el("div", "search-hotspot");
-    marker.style.left = target.left + "%";
-    marker.style.top = target.top + "%";
-    marker.style.width = target.width + "%";
-    marker.style.height = target.height + "%";
+    marker.style.left = spot.cx + "%";
+    marker.style.top = spot.cy + "%";
     marker.setAttribute("aria-hidden", "true");
     field.appendChild(marker);
 
     let solved = false;
+    let hintUsed = false;
+
     field.addEventListener("click", (evt) => {
       if (solved) return;
-      if (pctHit(evt, field, target)) {
+      if (pctHitSpot(evt, field, spot)) {
         solved = true;
+        marker.classList.remove("hinted");
         marker.classList.add("found");
-        toast(config.foundMessage || "Gold eyes open. The Cat-sith is found.");
+        toast(config.foundMessage || "Gold eyes open. The Cat-sìth is found.");
         onSolve({ puzzle: "hiddenCat" });
         return;
       }
       let lore = missFallback;
       for (let i = 0; i < misses.length; i++) {
-        if (pctHit(evt, field, misses[i])) {
+        if (pctHitRect(evt, field, misses[i])) {
           lore = misses[i].lore || lore;
           break;
         }
@@ -136,20 +167,55 @@
     });
 
     board.appendChild(field);
+
+    const tools = el("div", "search-tools");
+    const hintBtn = el("button", "search-hint-btn", "Spend a blessing for a whisper");
+    hintBtn.type = "button";
+    hintBtn.title = "Costs 1 blessing. Briefly marks the true white-spot.";
+    hintBtn.addEventListener("click", () => {
+      if (solved || hintUsed) return;
+      const game = window.CaitGame;
+      const st = game && game.state;
+      if (!st || st.blessings < 1) {
+        toast("No blessing left to spend. Search by eye for the white breast-spot.");
+        return;
+      }
+      st.blessings -= 1;
+      hintUsed = true;
+      if (typeof game.updateHud === "function") game.updateHud();
+      else {
+        const b = document.getElementById("stat-blessings");
+        if (b) b.textContent = String(st.blessings);
+      }
+      if (typeof game.save === "function") game.save();
+      marker.classList.add("hinted");
+      const cx = Math.round(spot.cx);
+      const cy = Math.round(spot.cy);
+      const region =
+        cx < 33 ? "toward the left of the board" : cx > 66 ? "toward the right of the board" : "near the heart of the board";
+      const heightHint = cy < 40 ? "higher up" : cy > 70 ? "lower down" : "at mid-height";
+      toast(
+        config.hintMessage ||
+          `A Sidhe whisper: look ${region}, ${heightHint} — for peat-black fur and the white spot.`
+      );
+      hintBtn.disabled = true;
+      hintBtn.textContent = "Whisper spent";
+      setTimeout(() => marker.classList.remove("hinted"), 4200);
+    });
+    tools.appendChild(hintBtn);
+    board.appendChild(tools);
+
     board.appendChild(
       el(
         "p",
         "puzzle-status",
-        config.status || "Wrong clicks awaken old lore. A true find needs the white spot."
+        config.status ||
+          "Wrong clicks awaken old lore and never open the path. Only the true white-spot region counts."
       )
     );
     container.appendChild(board);
   }
 
-  /**
-   * Ogham cipher: decode a real message using the tree-letter table.
-   * Cipher shows glyphs only; Latin letters come from the key. Wrong assemblies fail.
-   */
   function renderOghamCipher(container, config, onSolve) {
     const board = boardShell(
       config,
@@ -252,10 +318,6 @@
     container.appendChild(board);
   }
 
-  /**
-   * Constraint logic: place pieces so every folklore rule holds at once.
-   * Deduction, not sequence clicking.
-   */
   function renderConstraintLogic(container, config, onSolve) {
     const board = boardShell(
       config,
@@ -480,11 +542,6 @@
     container.appendChild(board);
   }
 
-  /**
-   * True knot path: walk a graph from start to goal along edges only.
-   * No numbered 1-2-3-4-5. Revisiting a node (except backtrack undo) frays the strand.
-   * Dead ends exist; one continuous solution path.
-   */
   function renderKnotPath(container, config, onSolve) {
     const board = boardShell(
       config,
@@ -726,10 +783,6 @@
     container.appendChild(board);
   }
 
-  /**
-   * Lore deduction: given several folklore facts, choose the rite that follows
-   * only when facts are combined. Single-line MC without synthesis fails.
-   */
   function renderLoreDeduction(container, config, onSolve) {
     const board = boardShell(
       config,
@@ -791,16 +844,25 @@
     container.appendChild(board);
   }
 
-  /**
-   * Ritual assembly kept for Samhain / image-integrated rites (coordinate with ritual agent).
-   * Prefer constraintLogic for new ordered-wake style challenges.
-   */
+  function ritualPieceMarkup(piece) {
+    const mark = piece.mark || piece.glyph || "";
+    const markHtml = mark
+      ? `<span class="ritual-token-mark" aria-hidden="true">${mark}</span>`
+      : `<span class="ritual-token-mark ritual-token-mark--sigil" aria-hidden="true"></span>`;
+    return `${markHtml}<span class="ritual-token-label">${piece.label}</span>`;
+  }
+
+  function requiredRitualSlots(slots) {
+    return slots.filter((slot) => slot.accepts && slot.accepts !== "__none__");
+  }
+
   function renderRitualAssembly(container, config, onSolve) {
     const board = boardShell(
       config,
       "Rite of Assembly",
-      "Set each offering in its rightful place."
+      "Set each offering in its rightful place, in the order the old night demands."
     );
+    board.classList.add("ritual-board");
 
     const slots = (config.slots || []).slice();
     const pieces = shuffle((config.pieces || []).slice());
@@ -810,84 +872,41 @@
       return;
     }
 
+    const onArt = Boolean(config.onArt) || slots.some((s) => s.rect);
     const tray = el("div", "ritual-tray");
-    const altar = el("div", "ritual-altar");
     const placed = {};
     let dragId = null;
-
-    // Optional image-integrated altar
-    if (config.imageSrc || config.image) {
-      const imgMeta = resolveImage(config);
-      const field = el("div", "ritual-art-board");
-      const img = document.createElement("img");
-      img.className = "search-board-img";
-      img.src = imgMeta.src;
-      img.alt = "";
-      img.draggable = false;
-      field.appendChild(img);
-      altar.classList.add("ritual-altar-on-art");
-      field.appendChild(altar);
-      board.appendChild(el("p", "rune-prompt", config.altarLabel || "Sacred places on the illumination"));
-      board.appendChild(field);
-    }
-
-    slots.forEach((slot) => {
-      const s = el("div", "ritual-slot");
-      s.dataset.slot = slot.id;
-      s.innerHTML = `<span class="ritual-slot-label">${slot.label}</span>`;
-      if (slot.left != null) {
-        s.classList.add("ritual-slot-abs");
-        s.style.left = slot.left + "%";
-        s.style.top = slot.top + "%";
-        s.style.width = (slot.width || 18) + "%";
-        s.style.height = (slot.height || 16) + "%";
-      }
-      s.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        s.classList.add("drag-over");
-      });
-      s.addEventListener("dragleave", () => s.classList.remove("drag-over"));
-      s.addEventListener("drop", (e) => {
-        e.preventDefault();
-        s.classList.remove("drag-over");
-        const id = e.dataTransfer.getData("text/piece") || dragId;
-        tryPlace(id, slot, s);
-      });
-      s.addEventListener("click", () => {
-        if (dragId) tryPlace(dragId, slot, s);
-      });
-      altar.appendChild(s);
-    });
+    let solved = false;
+    const slotEls = {};
 
     function checkSolved() {
-      const ok = slots.every((slot) => {
-        if (slot.accepts === "__none__") return true;
-        return placed[slot.id] === slot.accepts;
-      });
-      // Also require that accepting slots that need pieces are filled
-      const need = slots.filter((s) => s.accepts && s.accepts !== "__none__");
-      if (!need.every((s) => placed[s.id] === s.accepts)) return;
+      if (solved) return;
+      const required = requiredRitualSlots(slots);
+      const ok = required.every((slot) => placed[slot.id] === slot.accepts);
       if (!ok) return;
+      solved = true;
       toast(config.successMessage || "The rite is sealed. The Sidhe take notice.");
       onSolve({ puzzle: "ritualAssembly" });
     }
 
     function tryPlace(pieceId, slot, slotEl) {
-      if (!pieceId || slotEl.classList.contains("filled")) return;
-      if (slot.accepts === "__none__") {
-        toast(slot.reject || "That place refuses every offering.");
-        return;
-      }
+      if (!pieceId || !slotEl || slotEl.classList.contains("filled") || solved) return;
       if (pieceId !== slot.accepts) {
         toast(slot.reject || "That gift belongs elsewhere in the night.");
+        slotEl.classList.add("ritual-miss");
+        window.setTimeout(() => slotEl.classList.remove("ritual-miss"), 450);
         return;
       }
       if (config.enforceOrder) {
         const idx = slots.findIndex((s) => s.id === slot.id);
         for (let i = 0; i < idx; i++) {
-          if (slots[i].accepts === "__none__") continue;
-          if (!placed[slots[i].id]) {
-            toast("The wake asks for patience. Finish the earlier step first.");
+          const prior = slots[i];
+          if (!prior.accepts || prior.accepts === "__none__") continue;
+          if (!placed[prior.id]) {
+            toast(
+              config.orderMessage ||
+                "The wake asks for patience. Finish the earlier step first."
+            );
             return;
           }
         }
@@ -895,23 +914,110 @@
       placed[slot.id] = pieceId;
       slotEl.classList.add("filled");
       const pieceBtn = tray.querySelector(`[data-piece="${pieceId}"]`);
-      if (pieceBtn) {
-        slotEl.appendChild(el("div", "ritual-placed", pieceBtn.textContent));
-        pieceBtn.remove();
-      }
+      const label = pieceBtn
+        ? pieceBtn.querySelector(".ritual-token-label")?.textContent || pieceBtn.textContent
+        : pieceId;
+      const resting = el("div", "ritual-placed", label);
+      slotEl.appendChild(resting);
+      if (pieceBtn) pieceBtn.remove();
       dragId = null;
       tray.querySelectorAll(".ritual-piece").forEach((p) => p.classList.remove("selected"));
+      toast(slot.acceptMessage || config.placeMessage || "The offering settles.");
       checkSolved();
+    }
+
+    function wireSlot(slotEl, slot) {
+      slotEls[slot.id] = slotEl;
+      slotEl.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        slotEl.classList.add("drag-over");
+      });
+      slotEl.addEventListener("dragleave", () => slotEl.classList.remove("drag-over"));
+      slotEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        slotEl.classList.remove("drag-over");
+        const id = e.dataTransfer.getData("text/piece") || dragId;
+        tryPlace(id, slot, slotEl);
+      });
+      slotEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (dragId) tryPlace(dragId, slot, slotEl);
+      });
+    }
+
+    function buildHotspot(slot) {
+      const rect = slot.rect || { left: 40, top: 40, width: 12, height: 12 };
+      const s = el("button", "ritual-hotspot");
+      s.type = "button";
+      s.dataset.slot = slot.id;
+      s.style.left = rect.left + "%";
+      s.style.top = rect.top + "%";
+      s.style.width = rect.width + "%";
+      s.style.height = rect.height + "%";
+      s.setAttribute("aria-label", slot.title || slot.label || slot.id);
+      s.innerHTML = `<span class="ritual-hotspot-glyph">${slot.label || ""}</span>`;
+      if (slot.title) s.title = slot.title;
+      wireSlot(s, slot);
+      return s;
+    }
+
+    function mountOnSceneArt() {
+      const scene = container.closest(".scene");
+      if (!scene) return false;
+      const frame = scene.querySelector(".illum-frame");
+      const img = frame && frame.querySelector("img");
+      if (!frame || !img) return false;
+
+      let stage = frame.querySelector(".ritual-art-stage");
+      if (!stage) {
+        stage = el("div", "ritual-art-stage");
+        img.replaceWith(stage);
+        stage.appendChild(img);
+      } else {
+        stage.querySelectorAll(".ritual-hotspot").forEach((n) => n.remove());
+      }
+
+      slots.forEach((slot) => {
+        if (!slot.rect) return;
+        stage.appendChild(buildHotspot(slot));
+      });
+      scene.classList.add("scene-ritual-live");
+      return true;
+    }
+
+    function mountEmbeddedArt() {
+      const imgMeta = resolveImage(config);
+      const field = el("div", "ritual-art-stage ritual-art-stage--embedded");
+      field.setAttribute("role", "img");
+      field.setAttribute(
+        "aria-label",
+        config.ariaLabel || "Illuminated rite. Place offerings on marked places."
+      );
+      const img = document.createElement("img");
+      img.className = "ritual-art-img";
+      img.src = imgMeta.src;
+      img.alt = "";
+      img.width = imgMeta.w || 1360;
+      img.height = imgMeta.h || 768;
+      img.draggable = false;
+      field.appendChild(img);
+      slots.forEach((slot) => {
+        if (!slot.rect) return;
+        field.appendChild(buildHotspot(slot));
+      });
+      board.appendChild(field);
+      return true;
     }
 
     pieces.forEach((p) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "ritual-piece";
+      b.className = "ritual-piece ritual-token";
       b.draggable = true;
       b.dataset.piece = p.id;
-      b.textContent = p.label;
-      b.title = p.hint || "";
+      b.innerHTML = ritualPieceMarkup(p);
+      b.title = p.hint || p.label;
       b.addEventListener("dragstart", (e) => {
         dragId = p.id;
         e.dataTransfer.setData("text/piece", p.id);
@@ -923,16 +1029,45 @@
         tray.querySelectorAll(".ritual-piece").forEach((x) => x.classList.remove("selected"));
         b.classList.add("selected");
         dragId = p.id;
+        toast(p.hint || "Now set it on the marked place in the illumination.");
       });
       tray.appendChild(b);
     });
 
     board.appendChild(el("p", "rune-prompt", config.trayLabel || "Offerings"));
     board.appendChild(tray);
-    if (!(config.imageSrc || config.image)) {
-      board.appendChild(el("p", "rune-prompt", config.altarLabel || "Sacred places"));
-      board.appendChild(altar);
+
+    if (onArt) {
+      board.classList.add("ritual-board--on-art");
+      board.appendChild(
+        el(
+          "p",
+          "puzzle-status",
+          config.status ||
+            "Drag a token onto a marked place in the painting, or tap the token then the place."
+        )
+      );
+      container.appendChild(board);
+
+      // Scene art is attached after this render returns; mount on the next task.
+      queueMicrotask(() => {
+        if (!mountOnSceneArt()) mountEmbeddedArt();
+        if (config.introToast) toast(config.introToast);
+      });
+      return;
     }
+
+    // Fallback: abstract altar (legacy configs without hotspot rects)
+    const altar = el("div", "ritual-altar");
+    slots.forEach((slot) => {
+      const s = el("div", "ritual-slot");
+      s.dataset.slot = slot.id;
+      s.innerHTML = `<span class="ritual-slot-label">${slot.label}</span>`;
+      wireSlot(s, slot);
+      altar.appendChild(s);
+    });
+    board.appendChild(el("p", "rune-prompt", config.altarLabel || "Sacred places"));
+    board.appendChild(altar);
     board.appendChild(
       el(
         "p",

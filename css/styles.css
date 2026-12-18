@@ -593,18 +593,31 @@ body {
   pointer-events: none;
 }
 
+/* Pinpoint marker: fixed size, centered on the white spot. Never a % slab of the painting. */
 .search-hotspot {
   position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: 0;
   border: 2px solid transparent;
-  border-radius: 4px;
+  border-radius: 50%;
   pointer-events: none;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
   transition: border-color 0.35s, box-shadow 0.35s, background 0.35s;
+}
+
+.search-hotspot.hinted {
+  border-color: rgba(232, 197, 106, 0.7);
+  box-shadow: 0 0 12px rgba(232, 197, 106, 0.55);
+  background: rgba(232, 197, 106, 0.15);
+  animation: hint-pulse 1.2s ease-in-out 3;
 }
 
 .search-hotspot.found {
   border-color: var(--gold);
-  box-shadow: 0 0 18px rgba(232, 197, 106, 0.65);
-  background: rgba(232, 197, 106, 0.12);
+  box-shadow: 0 0 16px rgba(232, 197, 106, 0.75);
+  background: rgba(232, 197, 106, 0.2);
   animation: found-flash 0.6s ease;
 }
 
@@ -612,6 +625,45 @@ body {
   0% { transform: scale(1); opacity: 0.4; }
   50% { transform: scale(1.02); opacity: 1; }
   100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes hint-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.search-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.search-hint-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(232, 197, 106, 0.45);
+  background: rgba(12, 22, 18, 0.85);
+  color: var(--parchment, #e8dcc4);
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.search-hint-btn:hover:not(:disabled) {
+  border-color: var(--gold, #e8c56a);
+  color: var(--gold, #e8c56a);
+}
+
+.search-hint-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .puzzle-status {
@@ -781,6 +833,318 @@ body {
   border-color: rgba(168, 213, 162, 0.85);
 }
 
+
+/* Ritual on-art: manuscript tokens + precise illumination hotspots */
+.ritual-board--on-art {
+  margin-top: 1rem;
+  padding: 1rem 1.15rem 1.25rem;
+}
+
+.ritual-tray,
+.ritual-altar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.ritual-tray {
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.ritual-piece,
+.ritual-token {
+  font-family: var(--font-rune);
+  font-size: 0.82rem;
+  letter-spacing: 0.05em;
+  padding: 0.45rem 0.7rem 0.55rem;
+  min-width: 4.5rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  color: var(--gold);
+  cursor: grab;
+  border: 1px solid rgba(232, 197, 106, 0.65);
+  background:
+    linear-gradient(165deg, rgba(139, 46, 46, 0.35), rgba(26, 21, 16, 0.92) 55%),
+    rgba(13, 42, 31, 0.85);
+  box-shadow:
+    inset 0 0 0 1px rgba(232, 197, 106, 0.2),
+    0 1px 0 rgba(201, 137, 58, 0.35);
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.ritual-token-mark {
+  font-family: var(--font-rune);
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #f0d878;
+  text-shadow: 0 0 8px rgba(139, 46, 46, 0.45);
+}
+
+.ritual-token-mark--sigil {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 197, 106, 0.7);
+  background: radial-gradient(circle at 35% 30%, #f4f0e6, #c9893a 70%);
+}
+
+.ritual-token-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream-ink);
+}
+
+.ritual-piece:hover,
+.ritual-piece:focus-visible,
+.ritual-piece.selected,
+.ritual-token:hover,
+.ritual-token:focus-visible,
+.ritual-token.selected {
+  background:
+    linear-gradient(165deg, rgba(139, 46, 46, 0.5), rgba(40, 28, 16, 0.95) 55%);
+  box-shadow:
+    inset 0 0 0 1px rgba(232, 197, 106, 0.45),
+    0 0 12px rgba(232, 197, 106, 0.35);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.ritual-piece.dragging,
+.ritual-token.dragging {
+  opacity: 0.5;
+}
+
+/* Hotspots painted onto the scene illumination */
+.ritual-art-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.ritual-art-stage > img,
+.ritual-art-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  vertical-align: middle;
+}
+
+.ritual-art-stage--embedded {
+  margin: 0 0 0.85rem;
+  border: 1px solid rgba(232, 197, 106, 0.4);
+  background: #0a100e;
+  overflow: hidden;
+}
+
+.ritual-hotspot {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 1px;
+  background: rgba(232, 197, 106, 0.04);
+  box-shadow:
+    inset 1px 1px 0 rgba(232, 197, 106, 0.55),
+    inset -1px -1px 0 rgba(139, 46, 46, 0.4);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  animation: ritual-hotspot-breathe 2.8s ease-in-out infinite;
+}
+
+.ritual-hotspot-glyph {
+  font-family: var(--font-rune);
+  font-size: clamp(0.65rem, 1.4vw, 0.9rem);
+  line-height: 1;
+  color: rgba(240, 216, 120, 0.85);
+  margin-top: 0.15rem;
+  text-shadow: 0 1px 2px rgba(8, 6, 4, 0.85);
+  pointer-events: none;
+}
+
+.ritual-hotspot:hover,
+.ritual-hotspot:focus-visible,
+.ritual-hotspot.drag-over {
+  border-color: var(--gold);
+  background: rgba(232, 197, 106, 0.16);
+  box-shadow: 0 0 10px rgba(232, 197, 106, 0.35);
+  outline: none;
+  animation: none;
+}
+
+.ritual-hotspot.ritual-miss {
+  border-color: var(--blood-rowan);
+  background: rgba(139, 46, 46, 0.28);
+  animation: ritual-miss-flash 0.45s ease;
+}
+
+.ritual-hotspot.filled {
+  border-style: solid;
+  border-color: rgba(240, 216, 120, 0.85);
+  background: rgba(61, 139, 110, 0.28);
+  box-shadow: 0 0 14px rgba(232, 197, 106, 0.4);
+  animation: none;
+  cursor: default;
+}
+
+.ritual-hotspot.filled .ritual-placed {
+  font-family: var(--font-rune);
+  font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+  color: var(--gold);
+  text-shadow: 0 1px 3px rgba(8, 6, 4, 0.9);
+  align-self: center;
+}
+
+@keyframes ritual-hotspot-breathe {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 1px rgba(139, 46, 46, 0.2);
+    background: rgba(232, 197, 106, 0.05);
+  }
+  50% {
+    box-shadow: inset 0 0 0 1px rgba(232, 197, 106, 0.45);
+    background: rgba(232, 197, 106, 0.12);
+  }
+}
+
+@keyframes ritual-miss-flash {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-2px);
+  }
+  60% {
+    transform: translateX(2px);
+  }
+}
+
+/* Legacy abstract altar (configs without hotspot rects) */
+.ritual-slot {
+  flex: 1 1 140px;
+  min-height: 5.5rem;
+  padding: 0.65rem;
+  border: 1px dashed rgba(168, 213, 162, 0.4);
+  background: rgba(10, 14, 12, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ritual-slot.drag-over {
+  border-color: var(--gold);
+  background: rgba(31, 92, 69, 0.35);
+}
+
+.ritual-slot.filled {
+  border-style: solid;
+  border-color: var(--fern);
+  background: rgba(61, 139, 110, 0.25);
+}
+
+.ritual-slot-label {
+  font-size: 0.8rem;
+  color: var(--mist);
+  text-align: center;
+}
+
+.ritual-placed {
+  font-family: var(--font-rune);
+  color: var(--gold);
+  font-size: 0.95rem;
+}
+
+.seal-target {
+  max-width: 220px;
+}
+
+/* Standing-stone memory */
+.stone-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: center;
+  margin: 0.75rem 0 1rem;
+}
+
+.stone-btn {
+  flex: 1 1 88px;
+  max-width: 120px;
+  min-height: 6.5rem;
+  padding: 0.75rem 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background:
+    linear-gradient(180deg, rgba(60, 55, 48, 0.9), rgba(26, 21, 16, 0.95));
+  border: 2px solid rgba(232, 197, 106, 0.35);
+  color: var(--gold);
+  cursor: pointer;
+  clip-path: polygon(12% 0, 88% 0, 100% 12%, 100% 100%, 0 100%, 0 12%);
+  transition: border-color 0.15s, box-shadow 0.2s, filter 0.15s;
+}
+
+.stone-btn:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.stone-btn:not(:disabled):hover,
+.stone-btn:not(:disabled):focus-visible {
+  border-color: var(--gold);
+  outline: none;
+}
+
+.stone-btn.flash {
+  border-color: var(--gold);
+  box-shadow: 0 0 18px rgba(232, 197, 106, 0.7);
+  filter: brightness(1.35);
+}
+
+.stone-btn.right {
+  border-color: var(--fern);
+  box-shadow: 0 0 10px rgba(61, 139, 110, 0.55);
+}
+
+.stone-btn.wrong {
+  border-color: #8b2e2e;
+  box-shadow: 0 0 10px rgba(139, 46, 46, 0.55);
+}
+
+.stone-glyph {
+  font-family: var(--font-rune);
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.stone-name {
+  font-size: 0.72rem;
+  color: var(--mist);
+  letter-spacing: 0.04em;
+}
+
+.riddle-seal {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(232, 197, 106, 0.25);
+}
+
 /* Constraint logic / lore deduction */
 .constraint-rules,
 .lore-facts {
@@ -912,6 +1276,7 @@ body {
 .seal-target {
   max-width: 220px;
 }
+
 
 .choice-btn.chosen-right {
   border-color: var(--fern);
