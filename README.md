@@ -24,12 +24,21 @@ Then visit `http://127.0.0.1:8080`.
 
 ## Puzzles
 
-- **Ogham cipher**: decode a real keyword from tree-letter strokes using the grove key
-- **Constraint logic**: seat tokens so every folklore law holds at once (Late Wake, nine skins)
+Each major beat uses a distinct folklore-native board (not one repeated worksheet):
+
+- **Ogham ward**: seat tree-offices on a stem by lore-meaning, then choose traditional base→tip reading
+- **Succession rite**: keep true funeral scraps, reject wind-lies, bind living/dead names (charge never printed above)
+- **Late Wake vigil**: turn-based watches to dawn; bank peat; no consecutive stale wards; catnip only when interest thickens
+- **Samhain rite**: ordered hospitality (threshold → milk → distance); forbidden offerings refused in-character
+- **Nine skins**: mark whether return is still possible after each of nine changes
+- **Brehon scale**: weigh poet vs cat-king evidence, then name a satire-law compact
 - **Knot path**: true graph maze from rowan to holly with dead ends (no numbered 1-2-3-4-5)
-- **Lore deduction**: combine three facts to choose the rite that follows
-- **Ritual assembly**: Samhain saucer and image-integrated offerings
-- **Hidden Cat-sìth**: fair find-the-cat on illuminated search boards
+
+Validate locally:
+
+```bash
+node test/puzzle-logic.test.js
+```
 
 ## Art
 

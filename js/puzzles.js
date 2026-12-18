@@ -1,7 +1,7 @@
 /**
  * Interactive puzzle boards for Cait Sith story scenes.
- * Types: oghamCipher | constraintLogic | knotPath | phraseBuild | ritualAssembly
- * Retired from the tale: hiddenCat (obvious-spot hunts), loreDeduction (multiple choice).
+ * Distinct folklore boards: oghamWard | successionRite | wakeVigil | brehonScale | ninthSkin | samhainRite | knotPath
+ * Validation lives in puzzle-logic.js (shared with Node tests).
  */
 (function () {
   const OGHAM_LETTERS = [
@@ -1143,24 +1143,946 @@
     container.appendChild(board);
   }
 
+  function Logic() {
+    return window.CaitPuzzleLogic || {};
+  }
+
+  function diegeticFail(msg, statusEl) {
+    toast(msg);
+    if (statusEl) statusEl.textContent = msg;
+  }
+
+  /** Stem-line ogham ward: seat meanings, choose reading direction. */
+  function renderOghamWard(container, config, onSolve) {
+    const L = Logic();
+    const board = boardShell(
+      config,
+      "Ogham Ward of the Mound",
+      "Seat each tree-office upon the stem by lore-meaning, then choose how the stave is read. No Latin alphabet is offered."
+    );
+    board.classList.add("ogham-ward-board");
+
+    const stemNeed = (config.stemMeanings || []).slice();
+    const allMeanings = shuffle((config.pool || stemNeed).slice());
+    const stem = new Array(stemNeed.length).fill(null);
+    let direction = null;
+    let locked = false;
+
+    board.appendChild(
+      el(
+        "p",
+        "rune-prompt",
+        config.stemLabel || "Stem-line (seat offices from base toward tip)"
+      )
+    );
+    const stemRow = el("div", "ogham-stem-row");
+    const slotEls = [];
+    let selectedMeaning = null;
+    const tray = el("div", "ogham-meaning-tray");
+    tray.setAttribute("role", "group");
+    tray.setAttribute("aria-label", "Tree-offices");
+
+    function redraw(opts) {
+      opts = opts || {};
+      slotEls.forEach((slot, i) => {
+        slot.textContent = stem[i] || "·";
+        slot.classList.toggle("filled", Boolean(stem[i]));
+        slot.setAttribute(
+          "aria-label",
+          "Stem seat " + (i + 1) + (stem[i] ? ": " + stem[i] : ": empty")
+        );
+      });
+      const remain = allMeanings.filter((m) => !stem.includes(m));
+      const existing = {};
+      [...tray.querySelectorAll("button[data-meaning]")].forEach((b) => {
+        existing[b.dataset.meaning] = b;
+      });
+      Object.keys(existing).forEach((m) => {
+        if (!remain.includes(m)) existing[m].remove();
+      });
+      remain.forEach((m) => {
+        let b = existing[m];
+        if (!b) {
+          b = document.createElement("button");
+          b.type = "button";
+          b.className = "phrase-tile";
+          b.dataset.meaning = m;
+          b.textContent = m;
+          b.addEventListener("click", () => {
+            if (locked) return;
+            selectedMeaning = m;
+            redraw({ restoreFocus: m });
+          });
+          tray.appendChild(b);
+        }
+        const pressed = selectedMeaning === m;
+        b.classList.toggle("selected", pressed);
+        b.setAttribute("aria-pressed", pressed ? "true" : "false");
+      });
+      if (opts.restoreFocus) {
+        const btn = tray.querySelector('button[data-meaning="' + opts.restoreFocus + '"]');
+        if (btn) btn.focus();
+      } else if (opts.focusStem != null && slotEls[opts.focusStem]) {
+        slotEls[opts.focusStem].focus();
+      }
+    }
+
+    stemNeed.forEach((_, i) => {
+      const slot = el("button", "ogham-stem-slot");
+      slot.type = "button";
+      slot.textContent = "·";
+      slot.dataset.index = String(i);
+      slot.addEventListener("click", () => {
+        if (locked) return;
+        if (stem[i]) {
+          stem[i] = null;
+          redraw();
+          slot.focus();
+          return;
+        }
+        if (selectedMeaning) {
+          stem[i] = selectedMeaning;
+          selectedMeaning = null;
+          redraw({ focusStem: i });
+        }
+      });
+      slotEls.push(slot);
+      stemRow.appendChild(slot);
+      if (i < stemNeed.length - 1) {
+        stemRow.appendChild(el("span", "ogham-stem-join", "│"));
+      }
+    });
+    board.appendChild(stemRow);
+    board.appendChild(el("p", "rune-prompt", "Tree-offices (tap, then tap a stem seat)"));
+    board.appendChild(tray);
+
+    board.appendChild(el("p", "rune-prompt", "Stem-line reading"));
+    const dirRow = el("div", "ogham-dir-row");
+    dirRow.setAttribute("role", "radiogroup");
+    dirRow.setAttribute("aria-label", "Stem-line reading direction");
+    [
+      { id: "base-to-tip", label: "Base → tip (traditional)" },
+      { id: "tip-to-base", label: "Tip → base (reversed)" },
+    ].forEach((d) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ghost-btn ogham-dir-btn";
+      b.textContent = d.label;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", "false");
+      b.addEventListener("click", () => {
+        if (locked) return;
+        direction = d.id;
+        dirRow.querySelectorAll("button").forEach((x) => {
+          x.classList.remove("chosen");
+          x.setAttribute("aria-checked", "false");
+        });
+        b.classList.add("chosen");
+        b.setAttribute("aria-checked", "true");
+      });
+      dirRow.appendChild(b);
+    });
+    board.appendChild(dirRow);
+
+    const status = el(
+      "p",
+      "puzzle-status",
+      config.status || "Seat every office, choose the reading, then invoke the ward."
+    );
+    redraw();
+
+    const actions = el("div", "puzzle-actions");
+    const invoke = document.createElement("button");
+    invoke.type = "button";
+    invoke.className = "primary-btn";
+    invoke.textContent = config.testLabel || "Invoke the Ward";
+    invoke.addEventListener("click", () => {
+      if (locked) return;
+      if (stem.some((s) => !s) || !direction) {
+        diegeticFail("The stave is incomplete. Seat every office and name the reading.", status);
+        return;
+      }
+      const result = L.checkOghamWard(config, { stem: stem.slice(), direction });
+      if (!result.ok) {
+        diegeticFail(result.feedback, status);
+        return;
+      }
+      locked = true;
+      invoke.disabled = true;
+      toast(result.feedback);
+      status.textContent = result.feedback;
+      onSolve({ puzzle: "oghamWard" });
+    });
+    actions.appendChild(invoke);
+    board.appendChild(actions);
+    board.appendChild(status);
+    container.appendChild(board);
+  }
+
+  /** Wind-scraps + name binding for King of the Cats. */
+  function renderSuccessionRite(container, config, onSolve) {
+    const L = Logic();
+    const board = boardShell(
+      config,
+      "Charge of the Nine",
+      "Sort true funeral law from wind-lie, then bind living hearth and dead crown. The full charge is never written above."
+    );
+    board.classList.add("succession-board");
+
+    const accepted = new Set();
+    let locked = false;
+
+    board.appendChild(el("p", "rune-prompt", config.scrapsLabel || "Wind-torn scraps (tap to keep as witness)"));
+    const scrapBox = el("div", "scrap-tray");
+    (config.scraps || []).forEach((s) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "scrap-card";
+      b.innerHTML = s.text;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", () => {
+        if (locked) return;
+        if (accepted.has(s.id)) {
+          accepted.delete(s.id);
+          b.classList.remove("kept");
+          b.setAttribute("aria-pressed", "false");
+        } else {
+          accepted.add(s.id);
+          b.classList.add("kept");
+          b.setAttribute("aria-pressed", "true");
+        }
+      });
+      scrapBox.appendChild(b);
+    });
+    board.appendChild(scrapBox);
+
+    board.appendChild(el("p", "rune-prompt", "Bind the charge (living hearth first, dead crown second)"));
+    const form = el("div", "succession-form");
+    function selectField(label, key, values) {
+      const wrap = el("label", "succession-field");
+      wrap.appendChild(el("span", "", label));
+      const sel = document.createElement("select");
+      sel.className = "logic-select";
+      sel.dataset.key = key;
+      const blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = "—";
+      sel.appendChild(blank);
+      values.forEach((v) => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = v;
+        sel.appendChild(o);
+      });
+      wrap.appendChild(sel);
+      form.appendChild(wrap);
+      return sel;
+    }
+    const livingGiven = selectField("Living given name", "livingGiven", config.givenPool || []);
+    const livingLine = selectField("Living line-name", "livingLine", config.linePool || []);
+    const deadGiven = selectField("Dead given name", "deadGiven", config.givenPool || []);
+    const deadLine = selectField("Dead line-name", "deadLine", config.linePool || []);
+    board.appendChild(form);
+
+    const status = el(
+      "p",
+      "puzzle-status",
+      config.status || "Keep only true scraps. Then seal the spoken charge."
+    );
+
+    const actions = el("div", "puzzle-actions");
+    const seal = document.createElement("button");
+    seal.type = "button";
+    seal.className = "primary-btn";
+    seal.textContent = config.testLabel || "Seal the Charge";
+    seal.addEventListener("click", () => {
+      if (locked) return;
+      const attempt = {
+        accepted: [...accepted],
+        names: {
+          livingGiven: livingGiven.value,
+          livingLine: livingLine.value,
+          deadGiven: deadGiven.value,
+          deadLine: deadLine.value,
+        },
+      };
+      const result = L.checkSuccession(config, attempt);
+      if (!result.ok) {
+        diegeticFail(result.feedback, status);
+        return;
+      }
+      locked = true;
+      seal.disabled = true;
+      toast(result.feedback);
+      status.textContent = result.feedback;
+      onSolve({ puzzle: "successionRite" });
+    });
+    actions.appendChild(seal);
+    board.appendChild(actions);
+    board.appendChild(status);
+    container.appendChild(board);
+  }
+
+  /** Turn-based Late Wake vigil to dawn. */
+  function renderWakeVigil(container, config, onSolve) {
+    const L = Logic();
+    const board = boardShell(
+      config,
+      "Fèill Fhadalach Vigil",
+      "Hold the shroud until dawn. Bank the peat low. Never repeat a ward twice in a row. Catnip only when the shadow thickens."
+    );
+    board.classList.add("wake-vigil-board");
+
+    const dawn = config.dawnRounds || 6;
+    const actionsTaken = [];
+    let locked = false;
+
+    const leapAt = config.leapAt || 90;
+    const meterLabel = el("p", "rune-prompt", "Cat-sìth interest (keep it from the leap)");
+    meterLabel.id = "vigil-interest-label";
+    const meter = el("div", "vigil-meter");
+    meter.setAttribute("role", "meter");
+    meter.setAttribute("aria-labelledby", "vigil-interest-label");
+    meter.setAttribute("aria-valuemin", "0");
+    meter.setAttribute("aria-valuemax", String(leapAt));
+    meter.setAttribute("aria-valuenow", String(config.startInterest || 20));
+    const interestFill = el("div", "vigil-interest-fill");
+    meter.appendChild(interestFill);
+    const meterText = el("p", "vigil-meter-text", "");
+    board.appendChild(meterLabel);
+    board.appendChild(meter);
+    board.appendChild(meterText);
+
+    const roundLabel = el("p", "vigil-round", "");
+    const fireLabel = el("p", "vigil-fire", "");
+    board.appendChild(roundLabel);
+    board.appendChild(fireLabel);
+    const logBox = el("ul", "vigil-log");
+    board.appendChild(logBox);
+
+    const status = el("p", "puzzle-status", config.status || "Choose each watch's gift.");
+
+    function previewState() {
+      let interest = config.startInterest || 20;
+      let fire = "low";
+      for (let i = 0; i < actionsTaken.length; i++) {
+        const id = actionsTaken[i];
+        if (id === "blaze") {
+          fire = "high";
+          interest += 22;
+        } else if (id === "bank") {
+          fire = "low";
+          interest = Math.max(0, interest - 4);
+        } else {
+          const table = { riddle: -12, music: -10, dance: -10, catnip: -18 };
+          if (fire === "high") interest += 8;
+          interest = Math.max(0, interest + (table[id] || 0));
+        }
+      }
+      const pct = Math.min(100, Math.round((interest / leapAt) * 100));
+      interestFill.style.width = pct + "%";
+      meter.setAttribute("aria-valuenow", String(Math.round(interest)));
+      meterText.textContent = "Interest: " + Math.round(interest) + " / " + leapAt;
+      if (locked || actionsTaken.length >= dawn) {
+        roundLabel.textContent = "Dawn";
+      } else {
+        roundLabel.textContent = "Watch " + (actionsTaken.length + 1) + " of " + dawn;
+      }
+      fireLabel.textContent =
+        fire === "high" ? "Peat fire: HIGH (draws the eye)" : "Peat fire: banked low";
+    }
+
+    function addLog(text) {
+      const li = document.createElement("li");
+      li.textContent = text;
+      logBox.appendChild(li);
+    }
+
+    function tryAct(id) {
+      if (locked) return;
+      const next = actionsTaken.concat([id]);
+      if (next.length < dawn) {
+        const mid = L.simulateWakeVigil(
+          Object.assign({}, config, { dawnRounds: next.length }),
+          next
+        );
+        if (!mid.ok && mid.code !== "short" && mid.code !== "fire-dawn") {
+          diegeticFail(mid.feedback, status);
+          return;
+        }
+        actionsTaken.push(id);
+        addLog("Watch " + actionsTaken.length + ": " + id);
+        previewState();
+        status.textContent = "The watch turns. Choose the next gift.";
+        return;
+      }
+      // Final (dawn) round
+      actionsTaken.push(id);
+      const result = L.simulateWakeVigil(config, actionsTaken);
+      if (!result.ok) {
+        actionsTaken.pop();
+        diegeticFail(result.feedback, status);
+        previewState();
+        return;
+      }
+      locked = true;
+      addLog("Watch " + actionsTaken.length + ": " + id);
+      addLog("Dawn.");
+      previewState();
+      toast(result.feedback);
+      status.textContent = result.feedback;
+      onSolve({ puzzle: "wakeVigil" });
+    }
+
+    const tray = el("div", "vigil-actions");
+    [
+      { id: "riddle", label: "Pose riddles" },
+      { id: "music", label: "Raise a tune" },
+      { id: "dance", label: "Dance the floor" },
+      { id: "catnip", label: "Scatter catnip" },
+      { id: "bank", label: "Bank the peat low" },
+      { id: "blaze", label: "Feed a bright blaze" },
+    ].forEach((a) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      b.textContent = a.label;
+      b.addEventListener("click", () => tryAct(a.id));
+      tray.appendChild(b);
+    });
+    board.appendChild(tray);
+    board.appendChild(status);
+    previewState();
+    container.appendChild(board);
+  }
+
+  /** Brehon scale for Irusan/Seanchan. */
+  function renderBrehonScale(container, config, onSolve) {
+    const L = Logic();
+    const board = boardShell(
+      config,
+      "Brehon Scale of Clonmacnoise",
+      "Weigh poet against cat-king. Place every necessary witness, then name the compact of mercy."
+    );
+    board.classList.add("brehon-board");
+
+    const poetPan = new Set();
+    const catPan = new Set();
+    let locked = false;
+
+    const pans = el("div", "brehon-pans");
+    const poetBox = el("div", "brehon-pan");
+    poetBox.appendChild(el("h4", "", "Poet's pan"));
+    const poetList = el("div", "brehon-pan-list");
+    poetBox.appendChild(poetList);
+    const catBox = el("div", "brehon-pan");
+    catBox.appendChild(el("h4", "", "Cat-king's pan"));
+    const catList = el("div", "brehon-pan-list");
+    catBox.appendChild(catList);
+    pans.appendChild(poetBox);
+    pans.appendChild(catBox);
+    board.appendChild(pans);
+
+    const tray = el("div", "brehon-evidence");
+    board.appendChild(el("p", "rune-prompt", "Evidence (tap pan buttons on each card)"));
+
+    function redrawPans() {
+      poetList.innerHTML = "";
+      catList.innerHTML = "";
+      poetPan.forEach((id) => {
+        const ev = (config.evidence || []).find((e) => e.id === id);
+        poetList.appendChild(el("div", "brehon-chip", ev ? ev.label : id));
+      });
+      catPan.forEach((id) => {
+        const ev = (config.evidence || []).find((e) => e.id === id);
+        catList.appendChild(el("div", "brehon-chip", ev ? ev.label : id));
+      });
+    }
+
+    (config.evidence || []).forEach((ev) => {
+      const card = el("div", "brehon-card");
+      card.appendChild(el("p", "", ev.label));
+      if (ev.detail) card.appendChild(el("p", "puzzle-hint", ev.detail));
+      const row = el("div", "puzzle-actions");
+      const toPoet = document.createElement("button");
+      toPoet.type = "button";
+      toPoet.className = "ghost-btn";
+      toPoet.textContent = "Poet pan";
+      toPoet.addEventListener("click", () => {
+        if (locked) return;
+        catPan.delete(ev.id);
+        poetPan.add(ev.id);
+        redrawPans();
+      });
+      const toCat = document.createElement("button");
+      toCat.type = "button";
+      toCat.className = "ghost-btn";
+      toCat.textContent = "Cat pan";
+      toCat.addEventListener("click", () => {
+        if (locked) return;
+        poetPan.delete(ev.id);
+        catPan.add(ev.id);
+        redrawPans();
+      });
+      const clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "ghost-btn";
+      clear.textContent = "Off scale";
+      clear.addEventListener("click", () => {
+        if (locked) return;
+        poetPan.delete(ev.id);
+        catPan.delete(ev.id);
+        redrawPans();
+      });
+      row.appendChild(toPoet);
+      row.appendChild(toCat);
+      row.appendChild(clear);
+      card.appendChild(row);
+      tray.appendChild(card);
+    });
+    board.appendChild(tray);
+
+    board.appendChild(el("p", "rune-prompt", "Compact"));
+    let compact = "";
+    const compactRow = el("div", "brehon-compact");
+    compactRow.setAttribute("role", "radiogroup");
+    compactRow.setAttribute("aria-label", "Brehon compact");
+    (config.compactOptions || [
+      { id: "retract", label: "Honour paid; unjust satire withdrawn" },
+      { id: "gold", label: "Gold fine to the monks" },
+      { id: "silence", label: "Silence every poet forever" },
+      { id: "iron-only", label: "Iron alone, no words" },
+    ]).forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      b.textContent = c.label;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", "false");
+      b.addEventListener("click", () => {
+        if (locked) return;
+        compact = c.id;
+        compactRow.querySelectorAll("button").forEach((x) => {
+          x.classList.remove("chosen-right");
+          x.setAttribute("aria-checked", "false");
+        });
+        b.classList.add("chosen-right");
+        b.setAttribute("aria-checked", "true");
+      });
+      compactRow.appendChild(b);
+    });
+    board.appendChild(compactRow);
+
+    const status = el("p", "puzzle-status", config.status || "Balance the pans, then name the compact.");
+    const actions = el("div", "puzzle-actions");
+    const seal = document.createElement("button");
+    seal.type = "button";
+    seal.className = "primary-btn";
+    seal.textContent = config.testLabel || "Close the Case";
+    seal.addEventListener("click", () => {
+      if (locked) return;
+      const result = L.checkBrehon(config, {
+        poetPan: [...poetPan],
+        catPan: [...catPan],
+        compact,
+      });
+      if (!result.ok) {
+        diegeticFail(result.feedback, status);
+        return;
+      }
+      locked = true;
+      seal.disabled = true;
+      toast(result.feedback);
+      status.textContent = result.feedback;
+      onSolve({ puzzle: "brehonScale" });
+    });
+    actions.appendChild(seal);
+    board.appendChild(actions);
+    board.appendChild(status);
+    redrawPans();
+    container.appendChild(board);
+  }
+
+  /** Nine skins return-possibility tracker. */
+  function renderNinthSkin(container, config, onSolve) {
+    const L = Logic();
+    const board = boardShell(
+      config,
+      "Nine Skins",
+      "Mark each change: after this skin, can she still return to woman-form? The ninth traps forever."
+    );
+    board.classList.add("ninth-skin-board");
+
+    const marks = new Array(9).fill(null);
+    let locked = false;
+    const row = el("div", "ninth-skin-row");
+    const status = el("p", "puzzle-status", config.status || "Tap Yes/No under each change.");
+
+    for (let i = 0; i < 9; i++) {
+      const cell = el("div", "ninth-skin-cell");
+      cell.appendChild(el("p", "ninth-num", "Change " + (i + 1)));
+      const group = el("div", "ninth-skin-choice");
+      group.setAttribute("role", "radiogroup");
+      group.setAttribute("aria-label", "Change " + (i + 1) + " return");
+      const yes = document.createElement("button");
+      yes.type = "button";
+      yes.className = "ghost-btn";
+      yes.textContent = "Return still possible";
+      yes.setAttribute("role", "radio");
+      yes.setAttribute("aria-checked", "false");
+      const no = document.createElement("button");
+      no.type = "button";
+      no.className = "ghost-btn";
+      no.textContent = "Trapped";
+      no.setAttribute("role", "radio");
+      no.setAttribute("aria-checked", "false");
+      yes.addEventListener("click", () => {
+        if (locked) return;
+        marks[i] = true;
+        yes.classList.add("chosen");
+        no.classList.remove("chosen");
+        yes.setAttribute("aria-checked", "true");
+        no.setAttribute("aria-checked", "false");
+      });
+      no.addEventListener("click", () => {
+        if (locked) return;
+        marks[i] = false;
+        no.classList.add("chosen");
+        yes.classList.remove("chosen");
+        no.setAttribute("aria-checked", "true");
+        yes.setAttribute("aria-checked", "false");
+      });
+      group.appendChild(yes);
+      group.appendChild(no);
+      cell.appendChild(group);
+      row.appendChild(cell);
+    }
+    board.appendChild(row);
+
+    const actions = el("div", "puzzle-actions");
+    const seal = document.createElement("button");
+    seal.type = "button";
+    seal.className = "primary-btn";
+    seal.textContent = config.testLabel || "Seal the Skins";
+    seal.addEventListener("click", () => {
+      if (locked) return;
+      if (marks.some((m) => m === null)) {
+        diegeticFail("Nine changes. Mark each one.", status);
+        return;
+      }
+      const result = L.checkNinthSkin(config, { afterChange: marks.slice() });
+      if (!result.ok) {
+        diegeticFail(result.feedback, status);
+        return;
+      }
+      locked = true;
+      seal.disabled = true;
+      toast(result.feedback);
+      status.textContent = result.feedback;
+      onSolve({ puzzle: "ninthSkin" });
+    });
+    actions.appendChild(seal);
+    board.appendChild(actions);
+    board.appendChild(status);
+    container.appendChild(board);
+  }
+
+  /** Samhain ordered hospitality rite with forbidden tokens. */
+  function renderSamhainRite(container, config, onSolve) {
+    const L = Logic();
+    const board = boardShell(
+      config,
+      "Samhain Compact",
+      "Build the night rite in true order. Forbidden offerings are refused with fairy law, not hints of the answer."
+    );
+    board.classList.add("samhain-rite-board");
+
+    const steps = [];
+    let locked = false;
+    const track = el("div", "sequence-track");
+    board.appendChild(track);
+
+    const status = el("p", "puzzle-status", config.status || "Compose the rite, then seal at dawn.");
+
+    function redraw() {
+      track.innerHTML = "";
+      if (!steps.length) track.appendChild(el("span", "puzzle-hint", "rite not yet begun"));
+      else steps.forEach((id) => {
+        const label = ((config.tokens || []).find((t) => t.id === id) || {}).label || id;
+        track.appendChild(el("span", "sequence-chip", label));
+      });
+    }
+    redraw();
+
+    const tray = el("div", "phrase-tray");
+    (config.tokens || []).forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "phrase-tile";
+      b.textContent = t.label;
+      b.addEventListener("click", () => {
+        if (locked) return;
+        const next = steps.concat([t.id]);
+        const partial = L.checkSamhainRite(
+          Object.assign({}, config, { rite: (config.rite || []).slice(0, next.length) }),
+          { steps: next }
+        );
+        // If forbidden, reject immediately
+        if ((config.forbidden || []).includes(t.id)) {
+          const result = L.checkSamhainRite(config, { steps: next });
+          diegeticFail(result.feedback, status);
+          return;
+        }
+        // If next step wrong vs full rite prefix
+        const rite = config.rite || [];
+        if (next.length <= rite.length && next[next.length - 1] !== rite[next.length - 1]) {
+          diegeticFail(
+            config.orderFail ||
+              "The year-turn rejects that step in this place. Threshold law before gift; gift before dawn.",
+            status
+          );
+          return;
+        }
+        steps.push(t.id);
+        redraw();
+        void partial;
+        if (steps.length === rite.length) {
+          const result = L.checkSamhainRite(config, { steps: steps.slice() });
+          if (!result.ok) {
+            steps.pop();
+            redraw();
+            diegeticFail(result.feedback, status);
+            return;
+          }
+          locked = true;
+          toast(result.feedback);
+          status.textContent = result.feedback;
+          onSolve({ puzzle: "samhainRite" });
+        } else {
+          status.textContent = config.status || "Compose the rite, then seal at dawn.";
+        }
+      });
+      tray.appendChild(b);
+    });
+    board.appendChild(tray);
+
+    const actions = el("div", "puzzle-actions");
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "ghost-btn";
+    clear.textContent = "Clear Rite";
+    clear.addEventListener("click", () => {
+      if (locked) return;
+      steps.length = 0;
+      redraw();
+      status.textContent = config.status || "Compose the rite, then seal at dawn.";
+    });
+    actions.appendChild(clear);
+    board.appendChild(actions);
+    board.appendChild(status);
+    container.appendChild(board);
+  }
+
+  /**
+   * Lore logic grid (use sparingly — not the default for every scene).
+   */
+  function renderLogicGrid(container, config, onSolve) {
+    const board = boardShell(
+      config,
+      "Ledger of the Sidhe",
+      "Read every law. Bind each name to its truth. The fairy court accepts only a perfect ledger."
+    );
+    board.classList.add("logic-grid-board");
+
+    const subjects = config.subjects || [];
+    const traits = config.traits || [];
+    const clues = config.clues || [];
+    const solution = config.solution || {};
+    const uniqueTraits = config.uniqueTraits || traits.map((t) => t.id);
+
+    if (!subjects.length || !traits.length) {
+      board.appendChild(el("p", "puzzle-hint", "The ledger is unfinished in the tale."));
+      container.appendChild(board);
+      return;
+    }
+
+    const cluesBox = el("div", "logic-clues");
+    cluesBox.appendChild(el("p", "rune-prompt", config.cluesLabel || "Laws and testimonies"));
+    const list = el("ol", "logic-clue-list");
+    clues.forEach((c) => {
+      const li = document.createElement("li");
+      li.innerHTML = c;
+      list.appendChild(li);
+    });
+    cluesBox.appendChild(list);
+    board.appendChild(cluesBox);
+
+    const picks = {};
+    subjects.forEach((s) => {
+      picks[s.id] = {};
+      traits.forEach((t) => {
+        picks[s.id][t.id] = "";
+      });
+    });
+
+    const tableWrap = el("div", "logic-table-wrap");
+    const table = document.createElement("table");
+    table.className = "logic-table";
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    hr.appendChild(el("th", "", config.subjectLabel || "Name"));
+    traits.forEach((t) => hr.appendChild(el("th", "", t.label)));
+    thead.appendChild(hr);
+    table.appendChild(thead);
+
+    const selects = {};
+    const tbody = document.createElement("tbody");
+    subjects.forEach((s) => {
+      const tr = document.createElement("tr");
+      tr.appendChild(el("th", "logic-row-head", s.label));
+      selects[s.id] = {};
+      traits.forEach((t) => {
+        const td = document.createElement("td");
+        const sel = document.createElement("select");
+        sel.className = "logic-select";
+        sel.setAttribute("aria-label", s.label + " · " + t.label);
+        const blank = document.createElement("option");
+        blank.value = "";
+        blank.textContent = "—";
+        sel.appendChild(blank);
+        (t.values || []).forEach((v) => {
+          const opt = document.createElement("option");
+          opt.value = v;
+          opt.textContent = v;
+          sel.appendChild(opt);
+        });
+        sel.addEventListener("change", () => {
+          picks[s.id][t.id] = sel.value;
+          status.textContent = config.status || "Fill every cell, then seal the ledger.";
+        });
+        selects[s.id][t.id] = sel;
+        td.appendChild(sel);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+    board.appendChild(tableWrap);
+
+    const status = el(
+      "p",
+      "puzzle-status",
+      config.status || "Fill every cell from the laws. Wrong bindings fray the reading."
+    );
+
+    function allFilled() {
+      return subjects.every((s) => traits.every((t) => picks[s.id][t.id]));
+    }
+
+    function uniqueOk() {
+      for (let i = 0; i < uniqueTraits.length; i++) {
+        const tid = uniqueTraits[i];
+        const trait = traits.find((t) => t.id === tid);
+        if (!trait) continue;
+        const seen = new Set();
+        for (let j = 0; j < subjects.length; j++) {
+          const v = picks[subjects[j].id][tid];
+          if (!v) continue;
+          if (seen.has(v)) return { ok: false, trait: trait.label, value: v };
+          seen.add(v);
+        }
+      }
+      return { ok: true };
+    }
+
+    function matchesSolution() {
+      return subjects.every((s) =>
+        traits.every((t) => picks[s.id][t.id] === (solution[s.id] || {})[t.id])
+      );
+    }
+
+    const actions = el("div", "puzzle-actions");
+    const seal = document.createElement("button");
+    seal.type = "button";
+    seal.className = "primary-btn";
+    seal.textContent = config.testLabel || "Seal the Ledger";
+    seal.addEventListener("click", () => {
+      if (!allFilled()) {
+        toast("The ledger still has empty bindings.");
+        status.textContent = "Every name needs every truth filled.";
+        return;
+      }
+      const u = uniqueOk();
+      if (!u.ok) {
+        toast("Two cannot share " + u.trait + " (“" + u.value + "”). The court keeps offices distinct.");
+        status.textContent = "A unique office was doubled. Read the laws again.";
+        return;
+      }
+      if (!matchesSolution()) {
+        toast(
+          config.failMessage ||
+            "The Sidhe reject this ledger. One or more bindings contradict the laws."
+        );
+        status.textContent = "Sealed and refused. Adjust the bindings.";
+        return;
+      }
+      subjects.forEach((s) => {
+        traits.forEach((t) => {
+          selects[s.id][t.id].disabled = true;
+        });
+      });
+      seal.disabled = true;
+      toast(config.successMessage || "The ledger holds. The fairy court accepts your reading.");
+      status.textContent = "The ledger is sealed.";
+      onSolve({ puzzle: "logicGrid" });
+    });
+    actions.appendChild(seal);
+
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "ghost-btn";
+    clear.textContent = "Clear Bindings";
+    clear.addEventListener("click", () => {
+      if (seal.disabled) return;
+      subjects.forEach((s) => {
+        traits.forEach((t) => {
+          picks[s.id][t.id] = "";
+          selects[s.id][t.id].value = "";
+        });
+      });
+      status.textContent = config.status || "Fill every cell from the laws.";
+    });
+    actions.appendChild(clear);
+    board.appendChild(actions);
+    board.appendChild(status);
+    container.appendChild(board);
+  }
+
   window.CaitPuzzles = {
     render(type, container, config, onSolve) {
       const map = {
+        oghamWard: renderOghamWard,
+        successionRite: renderSuccessionRite,
+        wakeVigil: renderWakeVigil,
+        brehonScale: renderBrehonScale,
+        ninthSkin: renderNinthSkin,
+        samhainRite: renderSamhainRite,
+        knotPath: renderKnotPath,
+        logicGrid: renderLogicGrid,
         hiddenCat: renderHiddenCat,
         oghamCipher: renderOghamCipher,
         constraintLogic: renderConstraintLogic,
-        knotPath: renderKnotPath,
         phraseBuild: renderPhraseBuild,
         loreDeduction: renderLoreDeduction,
         ritualAssembly: renderRitualAssembly,
-        // Dead shallow types redirect to stronger engines
         knotLabyrinth: renderKnotPath,
-        stoneMemory: renderConstraintLogic,
-        riddleGate: renderPhraseBuild,
-        riddle: renderPhraseBuild,
-        oghamMatch: renderOghamCipher,
+        stoneMemory: renderWakeVigil,
+        riddleGate: renderSuccessionRite,
+        riddle: renderSuccessionRite,
+        oghamMatch: renderOghamWard,
         runeSequence: renderKnotPath,
-        milkOffering: renderRitualAssembly,
+        milkOffering: renderSamhainRite,
       };
       const fn = map[type];
       if (!fn) {

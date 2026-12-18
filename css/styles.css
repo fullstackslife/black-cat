@@ -1776,7 +1776,231 @@ button.ogham-key-chip--btn:active {
   margin: 0;
 }
 
+/* Distinct folklore puzzle boards */
+.ogham-stem-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.ogham-stem-slot {
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px dashed rgba(232, 197, 106, 0.45);
+  background: rgba(8, 14, 12, 0.75);
+  color: var(--cream-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.ogham-stem-slot.filled {
+  border-style: solid;
+  border-color: rgba(168, 213, 162, 0.55);
+  color: var(--gold);
+}
+
+.ogham-stem-join {
+  color: rgba(232, 197, 106, 0.35);
+  font-size: 1.1rem;
+}
+
+.ogham-meaning-tray,
+.ogham-dir-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.ogham-dir-btn.chosen,
+.phrase-tile.selected,
+.scrap-card.kept,
+.ghost-btn.chosen,
+.choice-btn.chosen-right {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.scrap-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.scrap-card {
+  text-align: left;
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid rgba(168, 213, 162, 0.25);
+  background: rgba(10, 16, 14, 0.85);
+  color: var(--cream-ink);
+  cursor: pointer;
+}
+
+.scrap-card.kept {
+  background: rgba(31, 92, 69, 0.35);
+}
+
+.succession-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.succession-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--moss);
+}
+
+.logic-select {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  background: rgba(8, 12, 10, 0.9);
+  color: var(--cream-ink);
+  border: 1px solid rgba(232, 197, 106, 0.35);
+}
+
+.vigil-meter {
+  height: 0.55rem;
+  background: rgba(20, 28, 24, 0.9);
+  border: 1px solid rgba(232, 197, 106, 0.25);
+  margin-bottom: 0.5rem;
+}
+
+.vigil-interest-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #1f5c45, #c45c26);
+  transition: width 0.25s ease;
+}
+
+.vigil-log {
+  max-height: 7rem;
+  overflow: auto;
+  font-size: 0.85rem;
+  color: var(--moss);
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.1rem;
+}
+
+.vigil-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.brehon-pans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.brehon-pan {
+  border: 1px solid rgba(232, 197, 106, 0.3);
+  padding: 0.65rem;
+  min-height: 6rem;
+  background: rgba(8, 12, 10, 0.7);
+}
+
+.brehon-pan h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  color: var(--gold);
+}
+
+.brehon-chip {
+  display: inline-block;
+  margin: 0.2rem;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid rgba(168, 213, 162, 0.35);
+  font-size: 0.8rem;
+}
+
+.brehon-card {
+  border: 1px solid rgba(168, 213, 162, 0.2);
+  padding: 0.55rem 0.7rem;
+  margin-bottom: 0.5rem;
+  background: rgba(10, 14, 12, 0.65);
+}
+
+.brehon-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.ninth-skin-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.55rem;
+  margin: 0.75rem 0;
+}
+
+.ninth-skin-cell {
+  border: 1px solid rgba(232, 197, 106, 0.25);
+  padding: 0.45rem;
+  background: rgba(8, 12, 10, 0.7);
+}
+
+.ninth-num {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+
+.ninth-skin-cell .ghost-btn {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.3rem;
+  font-size: 0.75rem;
+}
+
+.logic-table-wrap {
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.logic-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.logic-table th,
+.logic-table td {
+  border: 1px solid rgba(232, 197, 106, 0.2);
+  padding: 0.35rem 0.45rem;
+}
+
+.logic-clue-list {
+  margin: 0.35rem 0 0.75rem;
+  padding-left: 1.2rem;
+  color: var(--cream-ink);
+}
+
+.logic-clue-list li {
+  margin-bottom: 0.35rem;
+}
+
 @media (max-width: 640px) {
+  .succession-form,
+  .brehon-pans {
+    grid-template-columns: 1fr;
+  }
+
   .top-bar {
     flex-direction: column;
     align-items: flex-start;
