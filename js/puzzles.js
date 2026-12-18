@@ -196,7 +196,7 @@
       const heightHint = cy < 40 ? "higher up" : cy > 70 ? "lower down" : "at mid-height";
       toast(
         config.hintMessage ||
-          `A Sidhe whisper: look ${region}, ${heightHint} — for peat-black fur and the white spot.`
+          `A Sidhe whisper: look ${region}, ${heightHint} - for peat-black fur and the white spot.`
       );
       hintBtn.disabled = true;
       hintBtn.textContent = "Whisper spent";

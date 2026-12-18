@@ -142,7 +142,7 @@ window.CAIT_STORY = {
     puzzle: {
       type: "hiddenCat",
       title: "Which Cat Speaks?",
-      hint: "On the illuminated funeral road, find the herald: the lone peat-black cat with the white breast-spot trailing the red-robed pallbearers — not the coffin itself.",
+      hint: "On the illuminated funeral road, find the herald: the lone peat-black cat with the white breast-spot trailing the red-robed pallbearers - not the coffin itself.",
       image: "procession",
       imageSrc: "assets/illuminations/search-procession.webp",
       // Pixel-calibrated to the herald's white breast-spot only.
@@ -183,7 +183,7 @@ window.CAIT_STORY = {
           top: 8,
           width: 12,
           height: 18,
-          lore: "The full moon watches. Fair omen — look to the road below.",
+          lore: "The full moon watches. Fair omen - look to the road below.",
         },
       ],
       next: "procession_message",
@@ -615,7 +615,7 @@ window.CAIT_STORY = {
     puzzle: {
       type: "hiddenCat",
       title: "Find Irusan",
-      hint: "On the Shannon reeds panel, find Irusan: peat-black fur, gold eyes, and the white breast-spot among the marsh — click the mark, not the whole fen.",
+      hint: "On the Shannon reeds panel, find Irusan: peat-black fur, gold eyes, and the white breast-spot among the marsh - click the mark, not the whole fen.",
       image: "irusan",
       imageSrc: "assets/illuminations/search-irusan.webp",
       // Pixel-calibrated to Irusan's white breast-spot only.
@@ -635,7 +635,7 @@ window.CAIT_STORY = {
           top: 20,
           width: 18,
           height: 40,
-          lore: "The round tower of Clonmacnoise watches the Shannon. Look right — gold eyes in the marsh.",
+          lore: "The round tower of Clonmacnoise watches the Shannon. Look right - gold eyes in the marsh.",
         },
         {
           left: 30,
