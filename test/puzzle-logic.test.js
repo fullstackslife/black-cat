@@ -463,6 +463,139 @@ check("README documents the new folklore boards", () => {
   assert.ok(!/Hidden Cat-sìth/i.test(md));
 });
 
+// --- Asset integrity + story graph ---
+function assetExistsExactCase(relPath) {
+  const parts = relPath.replace(/^\.\//, "").split("/");
+  let cur = root;
+  for (const part of parts) {
+    if (!part || part === ".") continue;
+    let entries;
+    try {
+      entries = fs.readdirSync(cur);
+    } catch (_) {
+      return false;
+    }
+    // Exact match, not a case-insensitive filesystem lookup.
+    if (!entries.includes(part)) return false;
+    cur = path.join(cur, part);
+  }
+  return fs.existsSync(cur) && fs.statSync(cur).isFile();
+}
+
+function collectLocalAssetRefs() {
+  const refs = [];
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    const ref = m[1];
+    if (/^(https?:|data:|#|mailto:)/i.test(ref)) continue;
+    refs.push({ from: "index.html", ref });
+  }
+  const files = fs
+    .readdirSync(path.join(root, "js"))
+    .filter((f) => f.endsWith(".js"))
+    .map((f) => "js/" + f)
+    .concat(
+      fs
+        .readdirSync(path.join(root, "css"))
+        .filter((f) => f.endsWith(".css"))
+        .map((f) => "css/" + f)
+    );
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    for (const m of text.matchAll(
+      /["']((?:\.\/)?assets\/[^"'<>\s]+)["']/g
+    )) {
+      refs.push({ from: file, ref: m[1] });
+    }
+    for (const m of text.matchAll(
+      /["']([A-Za-z0-9_./-]+\.(?:webp|png|jpg|jpeg|gif|svg|mp3|ogg|wav|mp4|woff2?|ttf))["']/g
+    )) {
+      refs.push({ from: file, ref: m[1] });
+    }
+    for (const m of text.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+      const ref = m[1].trim();
+      if (/^(data:|#)/i.test(ref)) continue;
+      refs.push({ from: file, ref });
+    }
+  }
+  return refs;
+}
+
+check("every local asset reference exists on disk with matching case", () => {
+  const refs = collectLocalAssetRefs();
+  assert.ok(refs.length >= 30, "expected asset references, got " + refs.length);
+  const missing = [];
+  for (const r of refs) {
+    if (!assetExistsExactCase(r.ref)) missing.push(r.from + " -> " + r.ref);
+  }
+  assert.deepStrictEqual(missing, [], "missing or case-mismatched assets:");
+});
+
+check("every story art key resolves to an illumination asset", () => {
+  const story = loadStory();
+  const artCode = fs.readFileSync(path.join(root, "js/art.js"), "utf8");
+  const sandbox = { window: {}, console };
+  vm.createContext(sandbox);
+  vm.runInContext(artCode, sandbox);
+  const art = sandbox.window.CaitArt.illuminations;
+  Object.keys(story).forEach((id) => {
+    const key = story[id].art;
+    if (key) assert.ok(art[key], id + " -> missing art key " + key);
+  });
+});
+
+function loadAliases() {
+  const code = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
+  const block = code.match(/const SCENE_ALIASES = \{([\s\S]*?)\};/);
+  assert.ok(block, "SCENE_ALIASES not found in js/game.js");
+  const aliases = {};
+  for (const m of block[1].matchAll(/(\w+):\s*["'](\w+)["']/g)) {
+    aliases[m[1]] = m[2];
+  }
+  return aliases;
+}
+
+check("every choice and puzzle next target exists (including unreachable scenes)", () => {
+  const story = loadStory();
+  Object.keys(story).forEach((id) => {
+    if (id === "start") return;
+    const node = story[id];
+    (node.choices || []).forEach((c) => {
+      assert.ok(story[c.next], id + " choice -> missing " + c.next);
+    });
+    if (node.puzzle && node.puzzle.next) {
+      assert.ok(story[node.puzzle.next], id + " puzzle -> missing " + node.puzzle.next);
+    }
+  });
+});
+
+check("every scene is reachable from start or is a save-migration alias", () => {
+  const story = loadStory();
+  const aliases = loadAliases();
+  assert.ok(story[story.start], "start scene missing: " + story.start);
+  const reached = new Set();
+  const queue = [story.start];
+  while (queue.length) {
+    const id = queue.pop();
+    if (!story[id] || reached.has(id)) continue;
+    reached.add(id);
+    const node = story[id];
+    (node.choices || []).forEach((c) => queue.push(c.next));
+    if (node.puzzle && node.puzzle.next) queue.push(node.puzzle.next);
+  }
+  const sceneIds = Object.keys(story).filter(
+    (id) => id !== "start" && story[id] && typeof story[id] === "object"
+  );
+  const unexplained = sceneIds.filter(
+    (id) => !reached.has(id) && !Object.prototype.hasOwnProperty.call(aliases, id)
+  );
+  assert.deepStrictEqual(unexplained, [], "unreachable scenes not flagged as aliases:");
+  Object.keys(aliases).forEach((from) => {
+    assert.ok(story[from], "alias scene missing: " + from);
+    assert.ok(story[aliases[from]], "alias target missing: " + from + " -> " + aliases[from]);
+  });
+});
+
 if (failed) {
   console.error("\n" + failed + " test(s) failed");
   process.exit(1);
